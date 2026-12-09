@@ -204,6 +204,7 @@
     {
       "id": "52c8e57e-9561-47fb-a868-d87d7043796f",
       "name": "Silimicros",
+      "description": "Aquafértil",
       "physicalState": "SOLID",
       "physicalPropertiesStatus": "COMPLETE",
       "packageQuantityValue": 1000,
