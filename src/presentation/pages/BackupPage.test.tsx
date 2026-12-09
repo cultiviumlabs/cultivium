@@ -2,7 +2,10 @@
 import { ThemeProvider } from "@mui/material/styles";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { summarizeBackupEnvelope } from "../../application/local-backup/backup-summary";
 import { createEmptyBackupEnvelope } from "../../application/local-backup/backup-envelope";
+import { collectLocalBackupIds } from "../../application/local-backup/local-backup-ids";
+import { summarizeMergeImport } from "../../application/local-backup/merge-import-summary";
 import type { AppServices } from "../../composition/app-services";
 import { AppServicesProvider } from "../context/AppServicesContext";
 import {
@@ -42,24 +45,8 @@ function createServices(): AppServices {
       exportBackup: vi.fn(),
       validateBackupText: vi.fn(() => ({ envelope, summary: {} as never })),
       prepareMergeImportPreview: vi.fn(async () => ({
-        fileSummary: {
-          nutrients: 0,
-          fertilizers: 0,
-          fertilizerCompositions: 0,
-          fertilizerPrices: 0,
-          nutritionPrograms: 0,
-          weeks: 0,
-          recipes: 0,
-          dosages: 0,
-          dosageSnapshots: 0,
-        },
-        mergeSummary: {
-          nutrients: { toAdd: 0, skipped: 0 },
-          fertilizers: { toAdd: 0, skipped: 0 },
-          nutritionPrograms: { toAdd: 0, skipped: 0 },
-          dosages: { toAdd: 0, skipped: 0 },
-          totalToAdd: 0,
-        },
+        fileSummary: summarizeBackupEnvelope(envelope),
+        mergeSummary: summarizeMergeImport(envelope, collectLocalBackupIds(envelope)),
       })),
       importBackup: vi.fn(),
     },

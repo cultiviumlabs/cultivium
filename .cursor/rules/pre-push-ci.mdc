@@ -1,0 +1,22 @@
+---
+description: Rodar o pipeline de CI local antes de concluir trabalho ou orientar push
+alwaysApply: true
+---
+
+# Verificação local antes de subir código
+
+O GitHub Actions (`.github/workflows/ci.yml`) executa `npm test` e `npm run build` (inclui `tsc --noEmit`).
+
+## Obrigatório para o agente
+
+Antes de **considerar a tarefa concluída**, **criar commit** ou **sugerir push/PR**, executar:
+
+```bash
+npm run ci
+```
+
+Se falhar, corrigir os erros e rodar de novo até passar. Não orientar o usuário a subir código com CI vermelho.
+
+## Mocks e tipos de domínio
+
+Em testes, preferir helpers do domínio (ex.: `summarizeMergeImport`, `summarizeBackupEnvelope`) em vez de objetos literais parciais — assim o TypeScript exige atualização quando tipos como `MergeImportSummary` ganham campos.

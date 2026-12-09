@@ -15,6 +15,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "ci": "npm test && npm run build",
     "test": "vitest run",
     "test:github-pages-smoke": "vitest run src/infrastructure/github-pages/github-pages-smoke.test.ts src/infrastructure/github-pages/github-pages-routing-smoke.test.tsx",
     "test:watch": "vitest",
