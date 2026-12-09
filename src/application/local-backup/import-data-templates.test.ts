@@ -15,4 +15,13 @@ describe("import data templates", () => {
       "https://raw.githubusercontent.com/cultiviumlabs/cultivium/main/data/general-hydroponics-feed-chart.json",
     );
   });
+
+  it("exposes Brazilian Fertilizers with canonical raw GitHub URL", () => {
+    const template = IMPORT_DATA_TEMPLATES.find((entry) => entry.id === "brazilian-fertilizers");
+    expect(template).toBeDefined();
+    expect(template?.label).toBe("Brazilian Fertilizers");
+    expect(importDataTemplateRawUrl(template!)).toBe(
+      "https://raw.githubusercontent.com/cultiviumlabs/cultivium/main/data/brazilian-fertilizers.json",
+    );
+  });
 });

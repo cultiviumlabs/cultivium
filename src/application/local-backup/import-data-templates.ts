@@ -12,6 +12,11 @@ export const IMPORT_DATA_TEMPLATES: readonly ImportDataTemplate[] = [
     label: "General Hydroponics Feed Chart",
     dataFileName: "general-hydroponics-feed-chart.json",
   },
+  {
+    id: "brazilian-fertilizers",
+    label: "Brazilian Fertilizers",
+    dataFileName: "brazilian-fertilizers.json",
+  },
 ] as const;
 
 const GITHUB_RAW_DATA_BASE_URL =
