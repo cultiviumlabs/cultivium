@@ -9,10 +9,8 @@ import { P_FROM_P2O5_FACTOR } from "../../../domain/fertilizer-compositions";
 import {
   archiveNutrientUseCase,
 } from "../../../application/nutrients";
-import {
-  addFertilizerCompositionUseCase,
-  removeFertilizerCompositionUseCase,
-} from "../../../application/fertilizer-compositions";
+import { addFertilizerCompositionUseCase } from "../../../application/fertilizer-compositions";
+import { resolveDosageSnapshotDependencies } from "../../../domain/dosage-snapshots/dosage-snapshot";
 import { DEFAULT_SOLID_PACKAGE } from "../../../domain/fertilizers/fertilizer-test-fixtures";
 import {
   createFertilizerUseCase,
@@ -20,6 +18,9 @@ import {
   deleteFertilizerUseCase,
   updateFertilizerWithCompositionsUseCase,
 } from "../../../application/fertilizers";
+import { deleteFertilizerContextFromPersistence } from "../../../application/fertilizers/fertilizer-delete-test-helpers";
+import { addFertilizerToProgramUseCase } from "../../../application/nutrition-programs/add-fertilizer-to-program";
+import { createNutritionProgramUseCase } from "../../../application/nutrition-programs/create-nutrition-program";
 import { createAppServices } from "../../../composition/create-app-services";
 import { bootstrapApp } from "../../../composition/bootstrap-app";
 import { BootstrapErrorCode } from "../../../composition/bootstrap-errors";
@@ -188,35 +189,73 @@ describe("IndexedDB application persistence", () => {
       ),
     );
 
-    await expect(
-      deleteFertilizerUseCase(fertilizer.id, {
-        repository: persistence.fertilizerRepository,
-        domain: {},
-        compositionRepository: persistence.fertilizerCompositionRepository,
-        priceRepository: persistence.fertilizerPriceRepository,
-      }),
-    ).rejects.toThrowError(
-      new ApplicationError(
-        FertilizerApplicationErrorCode.IN_USE,
-        "This fertilizer is in use and cannot be deleted.",
-      ),
+    await deleteFertilizerUseCase(
+      fertilizer.id,
+      deleteFertilizerContextFromPersistence(persistence),
     );
-
-    await removeFertilizerCompositionUseCase(composition.id, {
-      compositionRepository: persistence.fertilizerCompositionRepository,
-      fertilizerRepository: persistence.fertilizerRepository,
-      nutrientRepository: persistence.nutrientRepository,
-      domain: { createId: sequentialUuid(63) },
-    });
+    expect(await persistence.fertilizerRepository.findById(fertilizer.id)).toBeUndefined();
+    expect(await persistence.fertilizerCompositionRepository.findById(composition.id)).toBeUndefined();
     expect(await persistence.nutrientRepository.hasReferences(phosphorus.id)).toBe(false);
 
-    await deleteFertilizerUseCase(fertilizer.id, {
-      repository: persistence.fertilizerRepository,
-      domain: {},
+    persistence.db.close();
+    await deleteNutrientDatabase({ dbName });
+  });
+
+  it("cascade-deletes fertilizer with composition and program dosage", async () => {
+    const persistence = await openPersistence();
+    const fertilizer = await createFertilizerUseCase(
+      { name: "Program blend", ...DEFAULT_SOLID_PACKAGE },
+      {
+        repository: persistence.fertilizerRepository,
+        domain: { createId: sequentialUuid(70), now: sequentialClock() },
+      },
+    );
+    const phosphorus = (await persistence.nutrientRepository.list()).find((n) => n.symbol === "P")!;
+    await addFertilizerCompositionUseCase(
+      {
+        fertilizerId: fertilizer.id,
+        nutrientId: phosphorus.id,
+        declaredValue: 10,
+        concentrationBase: "PERCENT_MASS_MASS",
+        chemicalForm: "P",
+      },
+      {
+        compositionRepository: persistence.fertilizerCompositionRepository,
+        fertilizerRepository: persistence.fertilizerRepository,
+        nutrientRepository: persistence.nutrientRepository,
+        domain: { createId: sequentialUuid(71) },
+      },
+    );
+
+    const programContext = {
+      programRepository: persistence.nutritionProgramRepository,
+      weekRepository: persistence.weekRepository,
+      recipeRepository: persistence.recipeRepository,
+      dosageRepository: persistence.dosageRepository,
+      snapshotRepository: persistence.dosageSnapshotRepository,
+      fertilizerRepository: persistence.fertilizerRepository,
       compositionRepository: persistence.fertilizerCompositionRepository,
       priceRepository: persistence.fertilizerPriceRepository,
-    });
+      snapshotDomain: resolveDosageSnapshotDependencies(seedDeps),
+      domain: seedDeps,
+    };
+    const program = await createNutritionProgramUseCase({ name: "Tomato" }, programContext);
+    await addFertilizerToProgramUseCase(program.id, fertilizer.id, programContext);
+
+    expect((await persistence.dosageRepository.listByFertilizer(fertilizer.id)).length).toBeGreaterThan(
+      0,
+    );
+
+    await deleteFertilizerUseCase(
+      fertilizer.id,
+      deleteFertilizerContextFromPersistence(persistence),
+    );
+
     expect(await persistence.fertilizerRepository.findById(fertilizer.id)).toBeUndefined();
+    expect(await persistence.dosageRepository.listByFertilizer(fertilizer.id)).toHaveLength(0);
+    expect(await persistence.dosageSnapshotRepository.listByFertilizerId(fertilizer.id)).toHaveLength(
+      0,
+    );
 
     persistence.db.close();
     await deleteNutrientDatabase({ dbName });

@@ -39,6 +39,13 @@ export class PersistedReferenceRegistry {
     }
   }
 
+  untrackSnapshot(snapshot: DosageSnapshot): void {
+    this.decrement(this.fertilizerSnapshotCounts, snapshot.fertilizerId);
+    for (const entry of snapshot.compositionEntries) {
+      this.decrement(this.nutrientRefCounts, entry.nutrientId);
+    }
+  }
+
   trackPrice(price: FertilizerPrice): void {
     this.increment(this.fertilizerPriceCounts, price.fertilizerId);
   }

@@ -20,7 +20,13 @@ import type { FertilizerCompositionRepository } from "../application/fertilizer-
 import type { NutrientRepository } from "../application/nutrients/nutrient-repository";
 import type { FertilizerCompositionDependencies } from "../domain/fertilizer-compositions/fertilizer-composition";
 import type { FertilizerPriceRepository } from "../application/fertilizer-prices/fertilizer-price-repository";
+import type { DeleteFertilizerUseCaseContext } from "../application/fertilizers/delete-fertilizer";
 import type { FertilizerUseCaseContext } from "../application/fertilizers/use-case-deps";
+import type { DosageSnapshotRepository } from "../application/dosage-snapshots/dosage-snapshot-repository";
+import type { DosageRepository } from "../application/dosages/dosage-repository";
+import type { NutritionProgramRepository } from "../application/nutrition-programs/nutrition-program-repository";
+import type { RecipeRepository } from "../application/nutrition-programs/recipe-repository";
+import type { WeekRepository } from "../application/nutrition-programs/week-repository";
 
 export type FertilizerAppApiContext = FertilizerUseCaseContext & {
   compositionRepository: FertilizerCompositionRepository;
@@ -28,6 +34,11 @@ export type FertilizerAppApiContext = FertilizerUseCaseContext & {
   registration: FertilizerRegistrationRepository;
   compositionDomain: Partial<FertilizerCompositionDependencies>;
   priceRepository?: FertilizerPriceRepository;
+  programRepository: NutritionProgramRepository;
+  weekRepository: WeekRepository;
+  recipeRepository: RecipeRepository;
+  dosageRepository: DosageRepository;
+  snapshotRepository: DosageSnapshotRepository;
 };
 
 export type FertilizerAppApi = {
@@ -73,12 +84,19 @@ export function createFertilizerAppApi(context: FertilizerAppApiContext): Fertil
       }),
     archive: (id) => archiveFertilizerUseCase(id, context),
     unarchive: (id) => unarchiveFertilizerUseCase(id, context),
-    delete: (id) =>
-      deleteFertilizerUseCase(id, {
+    delete: (id) => {
+      const deleteContext: DeleteFertilizerUseCaseContext = {
         repository: context.repository,
         domain: context.domain,
         compositionRepository: context.compositionRepository,
+        programRepository: context.programRepository,
+        weekRepository: context.weekRepository,
+        recipeRepository: context.recipeRepository,
+        dosageRepository: context.dosageRepository,
+        snapshotRepository: context.snapshotRepository,
         ...(context.priceRepository !== undefined ? { priceRepository: context.priceRepository } : {}),
-      }),
+      };
+      return deleteFertilizerUseCase(id, deleteContext);
+    },
   };
 }

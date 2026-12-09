@@ -1,6 +1,6 @@
 import type { DosageRepository } from "../../../application/dosages/dosage-repository";
 import { assertValidDosageRecord, type Dosage } from "../../../domain/nutrition-programs/dosage";
-import { DOSAGE_INDEX_BY_RECIPE, DOSAGE_STORE } from "./db-schema";
+import { DOSAGE_INDEX_BY_FERTILIZER, DOSAGE_INDEX_BY_RECIPE, DOSAGE_STORE } from "./db-schema";
 import { wrapIndexedDbFailure } from "./idb-errors";
 import { idbRequest, idbTransactionDone } from "./idb-promises";
 import type { PersistedReferenceRegistry } from "./persisted-reference-registry";
@@ -53,6 +53,20 @@ export class IndexedDbDosageRepository implements DosageRepository {
     } catch (cause) {
       transaction.abort();
       throw wrapIndexedDbFailure("list dosages by recipe", cause);
+    }
+  }
+
+  async listByFertilizer(fertilizerId: string): Promise<readonly Dosage[]> {
+    const transaction = this.db.transaction(DOSAGE_STORE, "readonly");
+    const store = transaction.objectStore(DOSAGE_STORE);
+    const index = store.index(DOSAGE_INDEX_BY_FERTILIZER);
+    try {
+      const records = await idbRequest(index.getAll(fertilizerId));
+      await idbTransactionDone(transaction);
+      return (records as Dosage[]).map((record) => toDosageRecord(record));
+    } catch (cause) {
+      transaction.abort();
+      throw wrapIndexedDbFailure("list dosages by fertilizer", cause);
     }
   }
 

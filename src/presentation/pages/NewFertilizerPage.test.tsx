@@ -17,6 +17,7 @@ import { InMemoryFertilizerRegistrationRepository } from "../../infrastructure/p
 import { InMemoryFertilizerRepository } from "../../infrastructure/persistence/in-memory/in-memory-fertilizer-repository";
 import { InMemoryNutrientRepository } from "../../infrastructure/persistence/in-memory/in-memory-nutrient-repository";
 import { createDosagePlanningUsageChecker } from "../../infrastructure/persistence/in-memory/compose-reference-checkers";
+import { emptyFertilizerDeletePersistenceDeps } from "../../application/fertilizers/fertilizer-delete-test-helpers";
 import { InMemoryDosageRepository } from "../../infrastructure/persistence/in-memory/in-memory-p1-repositories";
 import { createFertilizerReferenceChecker } from "../../infrastructure/persistence/in-memory/compose-reference-checkers";
 import { AppServicesProvider } from "../context/AppServicesContext";
@@ -64,7 +65,8 @@ function buildInMemoryServices(
 ) {
   const nutrientRepository = new InMemoryNutrientRepository({ initial: seedNutrients });
   const compositionRepository = new InMemoryFertilizerCompositionRepository();
-  const dosageRepository = new InMemoryDosageRepository();
+  const deletePersistence = emptyFertilizerDeletePersistenceDeps();
+  const { dosageRepository } = deletePersistence;
   const fertilizerRepository = new InMemoryFertilizerRepository({
     referenceChecker: createFertilizerReferenceChecker(
       compositionRepository,
@@ -83,6 +85,7 @@ function buildInMemoryServices(
     registration,
     domain: resolveFertilizerDependencies({ createId: sequentialUuid(20) }),
     compositionDomain: resolveFertilizerCompositionDependencies({ createId: sequentialUuid(100) }),
+    ...deletePersistence,
   });
 
   const nutrients = createNutrientAppApi({

@@ -32,8 +32,6 @@ import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SelectChangeEvent } from "@mui/material/Select";
 import type { Fertilizer } from "../../domain/fertilizers/fertilizer";
-import { ApplicationError } from "../../application/shared/application-error";
-import { FertilizerApplicationErrorCode } from "../../application/fertilizers/fertilizer-errors";
 import { ConfirmActionDialog } from "../components/ConfirmActionDialog";
 import { useAppServices } from "../context/AppServicesContext";
 import { getUserFacingErrorMessage } from "../errors/user-facing-messages";
@@ -164,16 +162,7 @@ export function FertilizersPage() {
       setPendingAction(null);
       setAttempt((value) => value + 1);
     } catch (error) {
-      if (
-        error instanceof ApplicationError &&
-        error.code === FertilizerApplicationErrorCode.IN_USE
-      ) {
-        setActionError(
-          "This fertilizer cannot be deleted because it is used in a nutrition program or nutrition table.",
-        );
-      } else {
-        setActionError(getUserFacingErrorMessage(error));
-      }
+      setActionError(getUserFacingErrorMessage(error));
     } finally {
       setIsActionRunning(false);
     }
@@ -199,7 +188,7 @@ export function FertilizersPage() {
     }
     return {
       title: "Delete fertilizer",
-      description: `Permanently delete "${pendingAction.fertilizer.name}"? This cannot be undone.`,
+      description: `Permanently delete "${pendingAction.fertilizer.name}"? Composition declarations, price history, program dosages, and dosage snapshots for this product will be removed. This cannot be undone.`,
       confirmLabel: "Delete",
     };
   })();

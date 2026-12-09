@@ -6,7 +6,7 @@ import { InMemoryFertilizerCompositionRepository } from "../../infrastructure/pe
 import { createFertilizerReferenceChecker } from "../../infrastructure/persistence/in-memory/compose-reference-checkers";
 import { ApplicationError } from "../shared/application-error";
 import { deleteFertilizerUseCase } from "../fertilizers/delete-fertilizer";
-import { FertilizerApplicationErrorCode } from "../fertilizers/fertilizer-errors";
+import { buildDeleteFertilizerUseCaseContext } from "../fertilizers/fertilizer-delete-test-helpers";
 import {
   FertilizerPriceApplicationErrorCode,
   listFertilizerPricesUseCase,
@@ -122,12 +122,12 @@ describe("fertilizer price use cases", () => {
     }
   });
 
-  it("blocks fertilizer delete when price records exist", async () => {
+  it("cascade-deletes price records when deleting fertilizer", async () => {
     const context = wiredContext();
     const compositionRepository = new InMemoryFertilizerCompositionRepository();
     const fertilizer = createTestFertilizer({ name: "MAP" }, context.domain);
     await context.fertilizerRepo.insert(fertilizer);
-    await registerFertilizerPriceUseCase(
+    const price = await registerFertilizerPriceUseCase(
       {
         fertilizerId: fertilizer.id,
         monetaryAmount: 50,
@@ -139,20 +139,17 @@ describe("fertilizer price use cases", () => {
       context,
     );
 
-    await expect(
-      deleteFertilizerUseCase(fertilizer.id, {
+    await deleteFertilizerUseCase(
+      fertilizer.id,
+      buildDeleteFertilizerUseCaseContext({
         repository: context.fertilizerRepo,
         domain: context.domain,
         compositionRepository,
         priceRepository: context.priceRepo,
       }),
-    ).rejects.toThrowError(
-      new ApplicationError(
-        FertilizerApplicationErrorCode.IN_USE,
-        "This fertilizer is in use and cannot be deleted.",
-      ),
     );
-    expect(await context.fertilizerRepo.findById(fertilizer.id)).toBeDefined();
+    expect(await context.fertilizerRepo.findById(fertilizer.id)).toBeUndefined();
+    expect(await context.priceRepo.findById(price.id)).toBeUndefined();
   });
 
   it("rejects price registration for missing fertilizer", async () => {

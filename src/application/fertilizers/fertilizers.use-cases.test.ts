@@ -16,9 +16,9 @@ import {
   listFertilizersUseCase,
   unarchiveFertilizerUseCase,
   updateFertilizerUseCase,
-  type DeleteFertilizerUseCaseContext,
   type FertilizerUseCaseContext,
 } from "./index";
+import { buildDeleteFertilizerUseCaseContext } from "./fertilizer-delete-test-helpers";
 
 function sequentialUuid(start = 1): () => string {
   let next = start;
@@ -58,12 +58,12 @@ function createContext(repository: InMemoryFertilizerRepository): FertilizerUseC
 function createDeleteContext(
   repository: InMemoryFertilizerRepository,
   compositionRepository: InMemoryFertilizerCompositionRepository,
-): DeleteFertilizerUseCaseContext {
-  return {
+) {
+  return buildDeleteFertilizerUseCaseContext({
     repository,
     compositionRepository,
     domain: { createId: sequentialUuid(), now: sequentialClock() },
-  };
+  });
 }
 
 describe("fertilizer use cases (in-memory repository)", () => {
@@ -141,7 +141,7 @@ describe("fertilizer use cases (in-memory repository)", () => {
     );
   });
 
-  it("blocks delete when composition declarations exist", async () => {
+  it("cascade-deletes composition declarations when deleting fertilizer", async () => {
     const { repository, compositionRepository } = wiredFertilizerRepository();
     const context = createContext(repository);
     const deleteContext = createDeleteContext(repository, compositionRepository);
@@ -160,13 +160,9 @@ describe("fertilizer use cases (in-memory repository)", () => {
     );
     await compositionRepository.insert(composition);
 
-    await expect(deleteFertilizerUseCase(fertilizer.id, deleteContext)).rejects.toThrowError(
-      new ApplicationError(
-        FertilizerApplicationErrorCode.IN_USE,
-        "This fertilizer is in use and cannot be deleted.",
-      ),
-    );
-    expect(await repository.findById(fertilizer.id)).toBeDefined();
+    await deleteFertilizerUseCase(fertilizer.id, deleteContext);
+    expect(await repository.findById(fertilizer.id)).toBeUndefined();
+    expect(await compositionRepository.findById(composition.id)).toBeUndefined();
   });
 
   it("allows delete without references", async () => {

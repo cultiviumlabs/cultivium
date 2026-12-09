@@ -162,6 +162,18 @@ describe("FertilizersPage", () => {
     await screen.findByRole("table", { name: "Fertilizer library" });
   });
 
+  it("describes cascade impact in the delete confirmation dialog", async () => {
+    renderPage(vi.fn(async () => sampleFertilizers));
+    await screen.findByText("Calcium Nitrate");
+    fireEvent.click(screen.getByRole("button", { name: "Delete Calcium Nitrate" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Composition declarations, price history, program dosages, and dosage snapshots for this product will be removed/i,
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows a loading state and then presents the fertilizers", async () => {
     const pending = deferred<readonly Fertilizer[]>();
     const list = vi.fn(() => pending.promise);

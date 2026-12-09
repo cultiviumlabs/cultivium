@@ -10,11 +10,8 @@ import {
   archiveNutrientUseCase,
   type NutrientUseCaseContext,
 } from "../nutrients";
-import {
-  createFertilizerUseCase,
-  deleteFertilizerUseCase,
-  type FertilizerUseCaseContext,
-} from "../fertilizers";
+import { createFertilizerUseCase, deleteFertilizerUseCase, type FertilizerUseCaseContext } from "../fertilizers";
+import { buildDeleteFertilizerUseCaseContext } from "../fertilizers/fertilizer-delete-test-helpers";
 import {
   addFertilizerCompositionUseCase,
   FertilizerCompositionApplicationErrorCode,
@@ -236,9 +233,12 @@ describe("fertilizer composition use cases", () => {
     await removeFertilizerCompositionUseCase(composition.id, stack.compositionContext);
     expect(await stack.compositionRepository.findById(composition.id)).toBeUndefined();
     expect(await stack.fertilizerRepository.findById(fertilizer.id)).toBeDefined();
-    await deleteFertilizerUseCase(fertilizer.id, {
-      ...stack.fertilizerContext,
-      compositionRepository: stack.compositionRepository,
-    });
+    await deleteFertilizerUseCase(
+      fertilizer.id,
+      buildDeleteFertilizerUseCaseContext({
+        ...stack.fertilizerContext,
+        compositionRepository: stack.compositionRepository,
+      }),
+    );
   });
 });

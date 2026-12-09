@@ -35,6 +35,11 @@ export function createAppServices(
     nutrientRepository: persistence.nutrientRepository,
     registration: persistence.fertilizerRegistrationRepository,
     priceRepository: persistence.fertilizerPriceRepository,
+    programRepository: persistence.nutritionProgramRepository,
+    weekRepository: persistence.weekRepository,
+    recipeRepository: persistence.recipeRepository,
+    dosageRepository: persistence.dosageRepository,
+    snapshotRepository: persistence.dosageSnapshotRepository,
     domain: resolveFertilizerDependencies(),
     compositionDomain: resolveFertilizerCompositionDependencies(),
   };

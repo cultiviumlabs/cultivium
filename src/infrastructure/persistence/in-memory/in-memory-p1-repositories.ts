@@ -112,6 +112,10 @@ export class InMemoryDosageRepository implements DosageRepository {
     return [...this.byId.values()].filter((dosage) => dosage.recipeId === recipeId);
   }
 
+  async listByFertilizer(fertilizerId: string): Promise<readonly Dosage[]> {
+    return [...this.byId.values()].filter((dosage) => dosage.fertilizerId === fertilizerId);
+  }
+
   async insert(dosage: Dosage): Promise<void> {
     assertValidDosageRecord(dosage);
     this.byId.set(dosage.id, dosage);
@@ -138,9 +142,17 @@ export class InMemoryDosageSnapshotRepository implements DosageSnapshotRepositor
     return this.byId.get(id);
   }
 
+  async listByFertilizerId(fertilizerId: string): Promise<readonly DosageSnapshot[]> {
+    return [...this.byId.values()].filter((snapshot) => snapshot.fertilizerId === fertilizerId);
+  }
+
   async insert(snapshot: DosageSnapshot): Promise<void> {
     assertValidDosageSnapshotRecord(snapshot);
     this.byId.set(snapshot.id, snapshot);
+  }
+
+  async remove(id: string): Promise<void> {
+    this.byId.delete(id);
   }
 
   hasFertilizerUsage(fertilizerId: string): boolean {
