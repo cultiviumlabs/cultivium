@@ -334,6 +334,7 @@ function parsePrices(raw: unknown[]): CultiviumBackupEnvelope["fertilizerPrices"
         "packageContent",
         "packageContentUnit",
         "effectiveDate",
+        "store",
         "createdAt",
       ],
       `fertilizerPrices[${index}]`,
@@ -359,6 +360,7 @@ function parsePrices(raw: unknown[]): CultiviumBackupEnvelope["fertilizerPrices"
     if (monetaryAmount <= 0 || packageContent <= 0) {
       invalid(`fertilizerPrices[${index}] monetary amount and package content must be positive.`);
     }
+    const store = assertOptionalString(record.store, `fertilizerPrices[${index}].store`);
     return {
       id: assertUuid(record.id, `fertilizerPrices[${index}].id`),
       fertilizerId: assertUuid(record.fertilizerId, `fertilizerPrices[${index}].fertilizerId`),
@@ -367,6 +369,7 @@ function parsePrices(raw: unknown[]): CultiviumBackupEnvelope["fertilizerPrices"
       packageContent,
       packageContentUnit,
       effectiveDate,
+      ...(store !== undefined ? { store } : {}),
       createdAt: assertString(record.createdAt, `fertilizerPrices[${index}].createdAt`),
     };
   });

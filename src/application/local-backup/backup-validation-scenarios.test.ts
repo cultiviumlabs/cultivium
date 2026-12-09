@@ -296,6 +296,15 @@ describe("local-data-and-backup — prices and program graph", () => {
     expectInvalidEnvelope(json, { messageIncludes: "effectiveDate" });
   });
 
+  it("accepts optional store label on fertilizerPrices", () => {
+    const json = mutateJson(validJson(), (root) => {
+      const prices = root.fertilizerPrices as Record<string, unknown>[];
+      prices[0] = { ...prices[0], store: "Agro Supply" };
+    });
+    const envelope = validateBackupEnvelopeFromText(json);
+    expect(envelope.fertilizerPrices[0]?.store).toBe("Agro Supply");
+  });
+
   it("rejects dosage pointing to missing active snapshot", () => {
     const json = mutateJson(validJson(), (root) => {
       const dosages = root.dosages as Record<string, unknown>[];
