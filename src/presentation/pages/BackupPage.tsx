@@ -7,12 +7,22 @@ import {
   Card,
   CardContent,
   CircularProgress,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
   Stack,
   Typography,
 } from "@mui/material";
+import type { SelectChangeEvent } from "@mui/material/Select";
 import { useId, useRef, useState } from "react";
 import type { CultiviumBackupEnvelope } from "../../application/local-backup/backup-envelope";
 import type { BackupSummary } from "../../application/local-backup/backup-summary";
+import { fetchImportDataTemplateText } from "../../application/local-backup/fetch-import-data-template";
+import {
+  findImportDataTemplate,
+  IMPORT_DATA_TEMPLATES,
+} from "../../application/local-backup/import-data-templates";
 import type { MergeImportSummary } from "../../application/local-backup/merge-import-summary";
 import { ApplicationError } from "../../application/shared/application-error";
 import { ConfirmActionDialog } from "../components/ConfirmActionDialog";
@@ -64,7 +74,10 @@ export function BackupPage() {
   const [pendingEnvelope, setPendingEnvelope] = useState<CultiviumBackupEnvelope | null>(null);
   const [pendingSummary, setPendingSummary] = useState<BackupSummary | null>(null);
   const [pendingMergeSummary, setPendingMergeSummary] = useState<MergeImportSummary | null>(null);
+  const [pendingImportLabel, setPendingImportLabel] = useState<string | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const templateSelectId = useId();
 
   async function handleExport() {
     setErrorMessage(null);
@@ -89,6 +102,16 @@ export function BackupPage() {
     fileInputRef.current?.click();
   }
 
+  async function prepareImportFromText(text: string, sourceLabel: string | null) {
+    const validated = services.localBackup.validateBackupText(text);
+    const preview = await services.localBackup.prepareMergeImportPreview(validated.envelope);
+    setPendingEnvelope(validated.envelope);
+    setPendingSummary(preview.fileSummary);
+    setPendingMergeSummary(preview.mergeSummary);
+    setPendingImportLabel(sourceLabel);
+    setConfirmOpen(true);
+  }
+
   async function handleFileSelected(file: File | undefined) {
     if (file === undefined) {
       return;
@@ -98,12 +121,7 @@ export function BackupPage() {
     setIsImporting(true);
     try {
       const text = await file.text();
-      const validated = services.localBackup.validateBackupText(text);
-      const preview = await services.localBackup.prepareMergeImportPreview(validated.envelope);
-      setPendingEnvelope(validated.envelope);
-      setPendingSummary(preview.fileSummary);
-      setPendingMergeSummary(preview.mergeSummary);
-      setConfirmOpen(true);
+      await prepareImportFromText(text, null);
     } catch (cause) {
       setErrorMessage(
         cause instanceof ApplicationError
@@ -118,11 +136,38 @@ export function BackupPage() {
     }
   }
 
+  function handleTemplateSelection(event: SelectChangeEvent<string>) {
+    setSelectedTemplateId(event.target.value);
+  }
+
+  async function handleImportSelectedTemplate() {
+    const template = findImportDataTemplate(selectedTemplateId);
+    if (template === undefined) {
+      return;
+    }
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setIsImporting(true);
+    try {
+      const text = await fetchImportDataTemplateText(template);
+      await prepareImportFromText(text, template.label);
+    } catch (cause) {
+      setErrorMessage(
+        cause instanceof ApplicationError
+          ? cause.message
+          : getUserFacingErrorMessage(cause),
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  }
+
   function clearPendingImport() {
     setConfirmOpen(false);
     setPendingEnvelope(null);
     setPendingSummary(null);
     setPendingMergeSummary(null);
+    setPendingImportLabel(null);
   }
 
   async function runImport(mode: "replace" | "merge") {
@@ -217,8 +262,50 @@ export function BackupPage() {
                 Import
               </Typography>
               <Typography color="text.secondary" variant="body2">
-                Validated files can fully replace local data or add only new records by id. Invalid
-                files are rejected without changing your current database.
+                Import curated reference data from the repository, choose a JSON backup on this
+                device, then fully replace local data or add only new records by id. Invalid files
+                are rejected without changing your current database.
+              </Typography>
+              <FormControl fullWidth disabled={isImporting}>
+                <InputLabel id={`${templateSelectId}-label`}>Curated data template</InputLabel>
+                <Select
+                  labelId={`${templateSelectId}-label`}
+                  id={templateSelectId}
+                  value={selectedTemplateId}
+                  label="Curated data template"
+                  onChange={handleTemplateSelection}
+                >
+                  <MenuItem value="">
+                    <em>None</em>
+                  </MenuItem>
+                  {IMPORT_DATA_TEMPLATES.map((template) => (
+                    <MenuItem key={template.id} value={template.id}>
+                      {template.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <Box>
+                <Button
+                  variant="contained"
+                  startIcon={
+                    isImporting && !confirmOpen && selectedTemplateId !== "" ? (
+                      <CircularProgress size={18} color="inherit" aria-hidden />
+                    ) : (
+                      <CloudUploadOutlinedIcon />
+                    )
+                  }
+                  onClick={() => void handleImportSelectedTemplate()}
+                  disabled={isImporting || selectedTemplateId === ""}
+                  aria-busy={isImporting && !confirmOpen && selectedTemplateId !== ""}
+                >
+                  {isImporting && !confirmOpen && selectedTemplateId !== ""
+                    ? "Downloading…"
+                    : "Import selected data"}
+                </Button>
+              </Box>
+              <Typography color="text.secondary" variant="body2">
+                Or import a backup file from this device:
               </Typography>
               <input
                 ref={fileInputRef}
@@ -252,7 +339,11 @@ export function BackupPage() {
 
       <ConfirmActionDialog
         open={confirmOpen}
-        title="Import backup file?"
+        title={
+          pendingImportLabel === null
+            ? "Import backup file?"
+            : `Import ${pendingImportLabel}?`
+        }
         description={
           pendingSummary === null || pendingMergeSummary === null
             ? "Choose how to import this file."
