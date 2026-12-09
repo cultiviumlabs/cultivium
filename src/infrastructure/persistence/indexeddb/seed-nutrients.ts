@@ -72,7 +72,10 @@ async function backfillMissingNormativeSeedNutrients(
           category: definition.category,
         },
         catalog,
-        seedDependencies,
+        {
+          ...seedDependencies,
+          createId: () => definition.id,
+        },
       );
       await idbRequest(store.add(toPersistedNutrientRecord(nutrient)));
       catalog.push(nutrient);

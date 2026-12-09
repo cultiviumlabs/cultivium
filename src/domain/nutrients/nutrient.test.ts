@@ -164,11 +164,21 @@ describe("seed normativo de dezesseis nutrientes", () => {
         (item) => item.symbol === nutrient.symbol,
       );
       expect(definition).toBeDefined();
+      expect(nutrient.id).toBe(definition?.id);
       expect(nutrient.name).toBe(definition?.name);
       expect(nutrient.category).toBe(definition?.category);
       expect(nutrient.atomicMass).toBe(STANDARD_ATOMIC_MASSES[nutrient.symbol]);
       expect(nutrient.isArchived).toBe(false);
     }
+  });
+
+  it("usa identificadores estáveis por símbolo, independente de createId injetado", () => {
+    const withCustomIds = createNutrientSeed({ createId: sequentialUuid(900) });
+    const defaultSeed = createNutrientSeed();
+
+    expect(withCustomIds.map((n) => [n.symbol, n.id])).toEqual(
+      defaultSeed.map((n) => [n.symbol, n.id]),
+    );
   });
 
   it("classifica macronutrientes, micronutrientes e benéficos conforme o catálogo", () => {
