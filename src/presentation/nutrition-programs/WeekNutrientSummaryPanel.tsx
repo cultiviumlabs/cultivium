@@ -1,6 +1,5 @@
 import { Alert, Box, Paper, Stack, Typography } from "@mui/material";
 import {
-  formatNutrientAmountMg,
   formatNutrientAmountMgPerLiter,
   type WeekNutrientSummaryLine,
 } from "./week-nutrient-summary-model";
@@ -9,15 +8,12 @@ import type { WeekDosageCostSummary } from "./week-dosage-cost-summary-model";
 export type WeekNutrientSummaryPanelProps = {
   readonly weekLabel: string;
   readonly lines: readonly WeekNutrientSummaryLine[];
-  /** Parsed reference volume when valid; used in the total batch column label. */
-  readonly referenceVolumeLiters: number | null;
-  readonly batchTotalsAvailable: boolean;
   readonly costSummary: WeekDosageCostSummary;
 };
 
 const gridRowSx = {
   display: "grid",
-  gridTemplateColumns: "minmax(2rem, 0.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr)",
+  gridTemplateColumns: "minmax(2rem, 0.6fr) minmax(0, 1.2fr)",
   columnGap: 1,
   alignItems: "baseline",
 } as const;
@@ -31,8 +27,6 @@ const summaryCardSx = {
 export function WeekNutrientSummaryPanel({
   weekLabel,
   lines,
-  referenceVolumeLiters,
-  batchTotalsAvailable,
   costSummary,
 }: WeekNutrientSummaryPanelProps) {
   return (
@@ -43,12 +37,7 @@ export function WeekNutrientSummaryPanel({
       sx={{ width: "100%" }}
       aria-live="polite"
     >
-      <WeekNutrientCompositionCard
-        weekLabel={weekLabel}
-        lines={lines}
-        referenceVolumeLiters={referenceVolumeLiters}
-        batchTotalsAvailable={batchTotalsAvailable}
-      />
+      <WeekNutrientCompositionCard weekLabel={weekLabel} lines={lines} />
       <WeekCostSummaryCard weekLabel={weekLabel} costSummary={costSummary} />
     </Stack>
   );
@@ -57,34 +46,17 @@ export function WeekNutrientSummaryPanel({
 type WeekNutrientCompositionCardProps = {
   readonly weekLabel: string;
   readonly lines: readonly WeekNutrientSummaryLine[];
-  readonly referenceVolumeLiters: number | null;
-  readonly batchTotalsAvailable: boolean;
 };
 
-function WeekNutrientCompositionCard({
-  weekLabel,
-  lines,
-  referenceVolumeLiters,
-  batchTotalsAvailable,
-}: WeekNutrientCompositionCardProps) {
-  const totalColumnLabel =
-    batchTotalsAvailable && referenceVolumeLiters !== null
-      ? `Total (${formatDisplayVolumeLiters(referenceVolumeLiters)} L batch)`
-      : "Total in batch";
-
+function WeekNutrientCompositionCard({ weekLabel, lines }: WeekNutrientCompositionCardProps) {
   return (
     <Paper variant="outlined" sx={summaryCardSx}>
       <Typography variant="subtitle2" component="h2" gutterBottom>
         Week nutrients — {weekLabel}
       </Typography>
       <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-        Element concentration per liter of solution and total mass in the reference batch.
+        Element concentration per liter of solution for the program reference volume.
       </Typography>
-      {!batchTotalsAvailable ? (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-          Enter a positive reference volume (L) to see total mass in the batch.
-        </Typography>
-      ) : null}
       {lines.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           Add fertilizers with composition to see nutrient totals.
@@ -103,14 +75,6 @@ function WeekNutrientCompositionCard({
             >
               Concentration
             </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              component="span"
-              sx={{ textAlign: "right" }}
-            >
-              {totalColumnLabel}
-            </Typography>
           </Box>
           <Stack spacing={0.75} component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
             {lines.map((line) => (
@@ -125,15 +89,6 @@ function WeekNutrientCompositionCard({
                   {line.unavailable
                     ? "Unavailable"
                     : formatNutrientAmountMgPerLiter(line.amountMgPerLiter ?? 0)}
-                </Box>
-                <Box component="span" sx={{ textAlign: "right" }}>
-                  {line.unavailable ? (
-                    "—"
-                  ) : batchTotalsAvailable ? (
-                    formatNutrientAmountMg(line.amountMgInBatch ?? 0)
-                  ) : (
-                    "—"
-                  )}
                 </Box>
               </Typography>
             ))}
@@ -180,11 +135,4 @@ function WeekCostSummaryCard({ weekLabel, costSummary }: WeekCostSummaryCardProp
       )}
     </Paper>
   );
-}
-
-function formatDisplayVolumeLiters(volumeLiters: number): string {
-  if (Number.isInteger(volumeLiters)) {
-    return String(volumeLiters);
-  }
-  return String(volumeLiters);
 }

@@ -727,8 +727,6 @@ describe("NutritionProgramDetailPage", () => {
     expect(await screen.findByRole("heading", { name: "Week nutrients — Week 1" })).toBeTruthy();
     expect(screen.getByText("N")).toBeTruthy();
     expect(screen.getByText("0 mg/L")).toBeTruthy();
-    expect(screen.getByText("0 mg")).toBeTruthy();
-    expect(screen.getByText(/Total \(100 L batch\)/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Week cost — Week 1" })).toBeTruthy();
     expect(screen.getAllByText("Cost unavailable").length).toBeGreaterThanOrEqual(1);
   });

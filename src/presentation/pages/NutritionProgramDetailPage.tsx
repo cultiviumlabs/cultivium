@@ -172,15 +172,6 @@ export function NutritionProgramDetailPage() {
     );
   }, [detail, referenceVolumeDraft]);
 
-  const referenceVolumeForBatchTotalDisplay = useMemo((): number | null => {
-    if (!isValidReferenceVolumeDraft(referenceVolumeDraft)) {
-      return null;
-    }
-    return Number(referenceVolumeDraft);
-  }, [referenceVolumeDraft]);
-
-  const batchTotalsAvailable = referenceVolumeForBatchTotalDisplay !== null;
-
   const summaryLines = useMemo(() => {
     if (detail === null || summaryWeekId === null) {
       return [];
@@ -759,8 +750,6 @@ export function NutritionProgramDetailPage() {
           <WeekNutrientSummaryPanel
             weekLabel={summaryWeekLabel}
             lines={summaryLines}
-            referenceVolumeLiters={referenceVolumeForBatchTotalDisplay}
-            batchTotalsAvailable={batchTotalsAvailable}
             costSummary={weekCostSummary}
           />
         )}

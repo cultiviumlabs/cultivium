@@ -59,22 +59,19 @@ const emptyCost: WeekDosageCostSummary = {
 };
 
 describe("WeekNutrientSummaryPanel", () => {
-  it("shows concentration and total when batch totals are available", () => {
+  it("shows nutrient concentration and week cost", () => {
     render(
       <ThemeProvider theme={appTheme}>
         <WeekNutrientSummaryPanel
           weekLabel="Week 2"
           lines={[availableLine]}
-          referenceVolumeLiters={10}
-          batchTotalsAvailable
           costSummary={fullCost}
         />
       </ThemeProvider>,
     );
 
     expect(screen.getByText("120 mg/L")).toBeTruthy();
-    expect(screen.getByText("1,200 mg")).toBeTruthy();
-    expect(screen.getByText(/Total \(10 L batch\)/)).toBeTruthy();
+    expect(screen.queryByText("1,200 mg")).toBeNull();
     expect(screen.getByRole("heading", { name: "Week cost — Week 2" })).toBeTruthy();
     expect(screen.getByText(/42\.50 BRL/)).toBeTruthy();
   });
@@ -93,8 +90,6 @@ describe("WeekNutrientSummaryPanel", () => {
               unavailable: true,
             },
           ]}
-          referenceVolumeLiters={10}
-          batchTotalsAvailable
           costSummary={partialCost}
         />
       </ThemeProvider>,
@@ -105,35 +100,12 @@ describe("WeekNutrientSummaryPanel", () => {
     expect(screen.getByText(/Partial total — 1 fertilizer without price/)).toBeTruthy();
   });
 
-  it("hides batch totals and explains invalid reference volume while showing cost", () => {
-    render(
-      <ThemeProvider theme={appTheme}>
-        <WeekNutrientSummaryPanel
-          weekLabel="Week 1"
-          lines={[availableLine]}
-          referenceVolumeLiters={null}
-          batchTotalsAvailable={false}
-          costSummary={fullCost}
-        />
-      </ThemeProvider>,
-    );
-
-    expect(screen.getByText("120 mg/L")).toBeTruthy();
-    expect(screen.queryByText("1,200 mg")).toBeNull();
-    expect(
-      screen.getByText(/Enter a positive reference volume \(L\) to see total mass in the batch/i),
-    ).toBeTruthy();
-    expect(screen.getByText(/42\.50 BRL/)).toBeTruthy();
-  });
-
   it("shows unavailable cost copy and warning", () => {
     render(
       <ThemeProvider theme={appTheme}>
         <WeekNutrientSummaryPanel
           weekLabel="Week 1"
           lines={[availableLine]}
-          referenceVolumeLiters={10}
-          batchTotalsAvailable
           costSummary={unavailableCost}
         />
       </ThemeProvider>,
@@ -149,8 +121,6 @@ describe("WeekNutrientSummaryPanel", () => {
         <WeekNutrientSummaryPanel
           weekLabel="Week 1"
           lines={[]}
-          referenceVolumeLiters={10}
-          batchTotalsAvailable
           costSummary={emptyCost}
         />
       </ThemeProvider>,
