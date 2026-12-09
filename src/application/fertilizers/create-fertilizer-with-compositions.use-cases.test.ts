@@ -50,6 +50,24 @@ function createContext(
 }
 
 describe("createFertilizerWithCompositionsUseCase", () => {
+  it("persists optional aqueous solution metadata", async () => {
+    const context = createContext();
+    const result = await createFertilizerWithCompositionsUseCase(
+      {
+        ...DEFAULT_SOLID_PACKAGE,
+        name: "Labeled solid",
+        aqueousSolutionPhOnePercent: 6.25,
+        aqueousSolutionConductivityMicrosiemensPerCm: 800,
+        waterSolubilityGramsPerLiterAt20C: 120,
+      },
+      context,
+    );
+
+    expect(result.fertilizer.aqueousSolutionPhOnePercent).toBe(6.25);
+    expect(result.fertilizer.aqueousSolutionConductivityMicrosiemensPerCm).toBe(800);
+    expect(result.fertilizer.waterSolubilityGramsPerLiterAt20C).toBe(120);
+  });
+
   it("creates a fertilizer without composition declarations", async () => {
     const context = createContext();
     const result = await createFertilizerWithCompositionsUseCase(

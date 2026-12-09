@@ -9,6 +9,9 @@ const DETAILS_FIELD_ORDER = [
   "physicalState",
   "packageQuantityValue",
   "netWeightGrams",
+  "waterSolubilityGramsPerLiterAt20C",
+  "aqueousSolutionPhOnePercent",
+  "aqueousSolutionConductivityMicrosiemensPerCm",
   "description",
 ] as const satisfies ReadonlyArray<keyof FertilizerDetailsFieldErrors>;
 

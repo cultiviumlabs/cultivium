@@ -53,6 +53,18 @@ export function toFertilizer(record: PersistedFertilizerRecord): Fertilizer {
       packageQuantityValue: row.packageQuantityValue,
       packageQuantityUnit: row.packageQuantityUnit,
       netWeightGrams: row.netWeightGrams,
+      ...(row.waterSolubilityGramsPerLiterAt20C !== undefined
+        ? { waterSolubilityGramsPerLiterAt20C: row.waterSolubilityGramsPerLiterAt20C }
+        : {}),
+      ...(row.aqueousSolutionPhOnePercent !== undefined
+        ? { aqueousSolutionPhOnePercent: row.aqueousSolutionPhOnePercent }
+        : {}),
+      ...(row.aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+        ? {
+            aqueousSolutionConductivityMicrosiemensPerCm:
+              row.aqueousSolutionConductivityMicrosiemensPerCm,
+          }
+        : {}),
       isArchived: row.isArchived,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -79,6 +91,18 @@ export function toFertilizer(record: PersistedFertilizerRecord): Fertilizer {
         }
       : {}),
     ...(row.netWeightGrams !== undefined ? { netWeightGrams: row.netWeightGrams } : {}),
+    ...(row.waterSolubilityGramsPerLiterAt20C !== undefined
+      ? { waterSolubilityGramsPerLiterAt20C: row.waterSolubilityGramsPerLiterAt20C }
+      : {}),
+    ...(row.aqueousSolutionPhOnePercent !== undefined
+      ? { aqueousSolutionPhOnePercent: row.aqueousSolutionPhOnePercent }
+      : {}),
+    ...(row.aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+      ? {
+          aqueousSolutionConductivityMicrosiemensPerCm:
+            row.aqueousSolutionConductivityMicrosiemensPerCm,
+        }
+      : {}),
     isArchived: row.isArchived,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

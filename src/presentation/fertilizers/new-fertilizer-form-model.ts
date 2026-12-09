@@ -49,6 +49,9 @@ export type FertilizerDetailsFormState = {
   readonly physicalState: FertilizerPhysicalState;
   readonly packageQuantityValue: string;
   readonly netWeightGrams: string;
+  readonly waterSolubilityGramsPerLiterAt20C: string;
+  readonly aqueousSolutionPhOnePercent: string;
+  readonly aqueousSolutionConductivityMicrosiemensPerCm: string;
 };
 
 export type NutrientCompositionFormRow = {
@@ -87,7 +90,14 @@ export type CompositionDraftLine = {
 
 export type FertilizerDetailsFieldErrors = Partial<
   Record<
-    "name" | "description" | "physicalState" | "packageQuantityValue" | "netWeightGrams",
+    | "name"
+    | "description"
+    | "physicalState"
+    | "packageQuantityValue"
+    | "netWeightGrams"
+    | "waterSolubilityGramsPerLiterAt20C"
+    | "aqueousSolutionPhOnePercent"
+    | "aqueousSolutionConductivityMicrosiemensPerCm",
     string
   >
 >;
@@ -105,6 +115,9 @@ export const emptyFertilizerDetailsFormState = (): FertilizerDetailsFormState =>
   physicalState: "SOLID",
   packageQuantityValue: "",
   netWeightGrams: "",
+  waterSolubilityGramsPerLiterAt20C: "",
+  aqueousSolutionPhOnePercent: "",
+  aqueousSolutionConductivityMicrosiemensPerCm: "",
 });
 
 export const emptyCompositionEditorFormState = (): CompositionEditorFormState => ({
@@ -350,6 +363,18 @@ export function mapFertilizerToDetailsForm(fertilizer: Fertilizer): FertilizerDe
       fertilizer.netWeightGrams !== undefined
         ? formatCompositionNumber(fertilizer.netWeightGrams)
         : "",
+    waterSolubilityGramsPerLiterAt20C:
+      fertilizer.waterSolubilityGramsPerLiterAt20C !== undefined
+        ? formatCompositionNumber(fertilizer.waterSolubilityGramsPerLiterAt20C)
+        : "",
+    aqueousSolutionPhOnePercent:
+      fertilizer.aqueousSolutionPhOnePercent !== undefined
+        ? formatCompositionNumber(fertilizer.aqueousSolutionPhOnePercent)
+        : "",
+    aqueousSolutionConductivityMicrosiemensPerCm:
+      fertilizer.aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+        ? formatCompositionNumber(fertilizer.aqueousSolutionConductivityMicrosiemensPerCm)
+        : "",
   };
 }
 
@@ -389,6 +414,8 @@ export function applyPhysicalStateChangeToDetails(
     physicalState,
     packageQuantityValue: details.packageQuantityValue,
     netWeightGrams: netWeight,
+    waterSolubilityGramsPerLiterAt20C:
+      physicalState === "LIQUID" ? "" : details.waterSolubilityGramsPerLiterAt20C,
   };
 }
 
@@ -453,19 +480,56 @@ export function parseFiniteNumberInput(raw: string): number | undefined {
   return parsed;
 }
 
+function parseOptionalWholeNumberInput(raw: string | undefined): number | null | undefined {
+  const trimmed = (raw ?? "").trim();
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) {
+    return null;
+  }
+  return parsed;
+}
+
 export function validateFertilizerDetailsForm(
   state: FertilizerDetailsFormState,
 ): FertilizerDetailsFieldErrors {
   const errors: FertilizerDetailsFieldErrors = {};
   const packageQuantityValue = parseFiniteNumberInput(state.packageQuantityValue);
   const netWeightGrams = parseFiniteNumberInput(state.netWeightGrams);
+  const waterSolubility = parseOptionalWholeNumberInput(state.waterSolubilityGramsPerLiterAt20C);
+  const aqueousPh = parseFiniteNumberInput(state.aqueousSolutionPhOnePercent);
+  const conductivity = parseOptionalWholeNumberInput(
+    state.aqueousSolutionConductivityMicrosiemensPerCm,
+  );
   if (packageQuantityValue === undefined) {
     errors.packageQuantityValue = "Enter a valid package quantity.";
   }
   if (netWeightGrams === undefined) {
     errors.netWeightGrams = "Enter a valid net weight in grams.";
   }
-  if (errors.packageQuantityValue !== undefined || errors.netWeightGrams !== undefined) {
+  if (waterSolubility === null) {
+    errors.waterSolubilityGramsPerLiterAt20C =
+      "Water solubility must be a whole number of grams per liter.";
+  }
+  if (
+    state.aqueousSolutionPhOnePercent.trim().length > 0 &&
+    aqueousPh === undefined
+  ) {
+    errors.aqueousSolutionPhOnePercent = "Enter a valid pH between 0 and 14.";
+  }
+  if (conductivity === null) {
+    errors.aqueousSolutionConductivityMicrosiemensPerCm =
+      "Electrical conductivity must be a whole number of microsiemens per centimeter.";
+  }
+  if (
+    errors.packageQuantityValue !== undefined ||
+    errors.netWeightGrams !== undefined ||
+    errors.waterSolubilityGramsPerLiterAt20C !== undefined ||
+    errors.aqueousSolutionPhOnePercent !== undefined ||
+    errors.aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+  ) {
     return errors;
   }
   try {
@@ -477,6 +541,9 @@ export function validateFertilizerDetailsForm(
         packageQuantityValue: packageQuantityValue!,
         packageQuantityUnit: packageQuantityUnitForPhysicalState(state.physicalState),
         netWeightGrams: netWeightGrams!,
+        waterSolubilityGramsPerLiterAt20C: waterSolubility,
+        aqueousSolutionPhOnePercent: aqueousPh,
+        aqueousSolutionConductivityMicrosiemensPerCm: conductivity,
       },
       {
         createId: () => VALIDATION_FERTILIZER_ID,
@@ -702,6 +769,35 @@ function buildCompositionDeclarations(
   }));
 }
 
+function detailsToAqueousSolutionInput(
+  details: FertilizerDetailsFormState,
+): Pick<
+  CreateFertilizerWithCompositionsInput,
+  | "waterSolubilityGramsPerLiterAt20C"
+  | "aqueousSolutionPhOnePercent"
+  | "aqueousSolutionConductivityMicrosiemensPerCm"
+> {
+  const waterSolubility = parseOptionalWholeNumberInput(details.waterSolubilityGramsPerLiterAt20C);
+  const aqueousPh = parseFiniteNumberInput(details.aqueousSolutionPhOnePercent);
+  const conductivity = parseOptionalWholeNumberInput(
+    details.aqueousSolutionConductivityMicrosiemensPerCm,
+  );
+  if (waterSolubility === null || conductivity === null) {
+    throw new Error("Aqueous solution fields are invalid.");
+  }
+  return {
+    ...(waterSolubility !== undefined
+      ? { waterSolubilityGramsPerLiterAt20C: waterSolubility }
+      : { waterSolubilityGramsPerLiterAt20C: null }),
+    ...(aqueousPh !== undefined
+      ? { aqueousSolutionPhOnePercent: aqueousPh }
+      : { aqueousSolutionPhOnePercent: null }),
+    ...(conductivity !== undefined
+      ? { aqueousSolutionConductivityMicrosiemensPerCm: conductivity }
+      : { aqueousSolutionConductivityMicrosiemensPerCm: null }),
+  };
+}
+
 function detailsToPackageInput(details: FertilizerDetailsFormState): {
   readonly physicalState: FertilizerPhysicalState;
   readonly packageQuantityValue: number;
@@ -735,6 +831,7 @@ export function buildCreateFertilizerWithCompositionsInput(
     packageQuantityValue: packageInput.packageQuantityValue,
     packageQuantityUnit: packageInput.packageQuantityUnit,
     netWeightGrams: packageInput.netWeightGrams,
+    ...detailsToAqueousSolutionInput(details),
     compositions: buildCompositionDeclarations(lines),
   };
 }
@@ -753,6 +850,7 @@ export function buildUpdateFertilizerWithCompositionsInput(
     packageQuantityValue: packageInput.packageQuantityValue,
     packageQuantityUnit: packageInput.packageQuantityUnit,
     netWeightGrams: packageInput.netWeightGrams,
+    ...detailsToAqueousSolutionInput(details),
     compositions: lines.map((line) => ({
       ...(line.compositionId !== undefined ? { id: line.compositionId } : {}),
       nutrientId: line.nutrientId,
@@ -810,6 +908,11 @@ const FERTILIZER_ERROR_FIELD_MAP = {
   [FertilizerErrorCode.NET_WEIGHT_INVALID]: "netWeightGrams",
   [FertilizerErrorCode.NET_WEIGHT_SOLID_MISMATCH]: "netWeightGrams",
   [FertilizerErrorCode.PHYSICAL_PROPERTIES_INCOMPLETE]: "packageQuantityValue",
+  [FertilizerErrorCode.WATER_SOLUBILITY_INVALID]: "waterSolubilityGramsPerLiterAt20C",
+  [FertilizerErrorCode.WATER_SOLUBILITY_LIQUID_FORBIDDEN]: "waterSolubilityGramsPerLiterAt20C",
+  [FertilizerErrorCode.AQUEOUS_SOLUTION_PH_INVALID]: "aqueousSolutionPhOnePercent",
+  [FertilizerErrorCode.AQUEOUS_SOLUTION_CONDUCTIVITY_INVALID]:
+    "aqueousSolutionConductivityMicrosiemensPerCm",
 } as const;
 
 function assignFertilizerDetailsError(
@@ -846,6 +949,21 @@ function assignFertilizerDetailsError(
     error.code === FertilizerErrorCode.NET_WEIGHT_SOLID_MISMATCH
   ) {
     errors.netWeightGrams = mapDomainErrorMessage(error.code);
+    return;
+  }
+  if (
+    error.code === FertilizerErrorCode.WATER_SOLUBILITY_INVALID ||
+    error.code === FertilizerErrorCode.WATER_SOLUBILITY_LIQUID_FORBIDDEN
+  ) {
+    errors.waterSolubilityGramsPerLiterAt20C = mapDomainErrorMessage(error.code);
+    return;
+  }
+  if (error.code === FertilizerErrorCode.AQUEOUS_SOLUTION_PH_INVALID) {
+    errors.aqueousSolutionPhOnePercent = mapDomainErrorMessage(error.code);
+    return;
+  }
+  if (error.code === FertilizerErrorCode.AQUEOUS_SOLUTION_CONDUCTIVITY_INVALID) {
+    errors.aqueousSolutionConductivityMicrosiemensPerCm = mapDomainErrorMessage(error.code);
     return;
   }
 
@@ -910,6 +1028,14 @@ function mapDomainErrorMessage(code: string): string {
       "For solids, net weight must match package content in grams.",
     [FertilizerErrorCode.PHYSICAL_PROPERTIES_INCOMPLETE]:
       "Enter package quantity and net weight.",
+    [FertilizerErrorCode.WATER_SOLUBILITY_INVALID]:
+      "Water solubility must be a whole number of grams per liter at 20 °C.",
+    [FertilizerErrorCode.WATER_SOLUBILITY_LIQUID_FORBIDDEN]:
+      "Water solubility applies to solid fertilizers only.",
+    [FertilizerErrorCode.AQUEOUS_SOLUTION_PH_INVALID]:
+      "pH must be a finite number between 0 and 14.",
+    [FertilizerErrorCode.AQUEOUS_SOLUTION_CONDUCTIVITY_INVALID]:
+      "Electrical conductivity must be a whole number of microsiemens per centimeter.",
     [FertilizerCompositionErrorCode.DECLARED_VALUE_INVALID]:
       "Declared value must be a finite number greater than or equal to zero.",
     [FertilizerCompositionErrorCode.DECLARED_PERCENT_OUT_OF_RANGE]:

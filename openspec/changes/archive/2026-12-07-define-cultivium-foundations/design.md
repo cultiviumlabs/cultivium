@@ -104,6 +104,9 @@ Estrutura raiz (ordem das chaves irrelevante):
 | `id` | string (UUID v4) | sim | não | único na coleção | — |
 | `name` | string | sim | não | não vazio; unicidade conforme domínio | — |
 | `description` | string | não | sim | — | — |
+| `waterSolubilityGramsPerLiterAt20C` | integer | não | sim | ≥ 0; somente `physicalState` `SOLID` | — |
+| `aqueousSolutionPhOnePercent` | number | não | sim | finito; 0–14 | — |
+| `aqueousSolutionConductivityMicrosiemensPerCm` | integer | não | sim | ≥ 0 (μS/cm, solução 1 g/L ou 1 mL/L) | — |
 | `densityValue` | number | condicional | sim | presente iff `densityUnit` presente; finito, > 0 | — |
 | `densityUnit` | string | condicional | sim | presente iff `densityValue` presente; `KG_PER_L` \| `G_PER_ML` | — |
 | `isArchived` | boolean | sim | não | — | — |

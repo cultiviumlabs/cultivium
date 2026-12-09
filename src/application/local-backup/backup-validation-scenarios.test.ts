@@ -60,12 +60,24 @@ function fertilizerBackupRecord(fertilizer: ReturnType<typeof createTestFertiliz
   return {
     id: fertilizer.id,
     name: fertilizer.name,
-  description: fertilizer.description,
+    description: fertilizer.description,
     physicalState: fertilizer.physicalState,
     physicalPropertiesStatus: fertilizer.physicalPropertiesStatus,
     packageQuantityValue: fertilizer.packageQuantityValue,
     packageQuantityUnit: fertilizer.packageQuantityUnit,
     netWeightGrams: fertilizer.netWeightGrams,
+    ...(fertilizer.waterSolubilityGramsPerLiterAt20C !== undefined
+      ? { waterSolubilityGramsPerLiterAt20C: fertilizer.waterSolubilityGramsPerLiterAt20C }
+      : {}),
+    ...(fertilizer.aqueousSolutionPhOnePercent !== undefined
+      ? { aqueousSolutionPhOnePercent: fertilizer.aqueousSolutionPhOnePercent }
+      : {}),
+    ...(fertilizer.aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+      ? {
+          aqueousSolutionConductivityMicrosiemensPerCm:
+            fertilizer.aqueousSolutionConductivityMicrosiemensPerCm,
+        }
+      : {}),
     isArchived: fertilizer.isArchived,
     createdAt: fertilizer.createdAt,
     updatedAt: fertilizer.updatedAt,

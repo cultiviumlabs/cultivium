@@ -303,6 +303,63 @@ describe("entidade Fertilizante", () => {
     );
   });
 
+  it("persists optional aqueous solution properties on solids", () => {
+    const fertilizer = createTestFertilizer({
+      name: "Soluble solid",
+      ...solidKg,
+      waterSolubilityGramsPerLiterAt20C: 350,
+      aqueousSolutionPhOnePercent: 5.2,
+      aqueousSolutionConductivityMicrosiemensPerCm: 1200,
+    });
+    expect(fertilizer.waterSolubilityGramsPerLiterAt20C).toBe(350);
+    expect(fertilizer.aqueousSolutionPhOnePercent).toBe(5.2);
+    expect(fertilizer.aqueousSolutionConductivityMicrosiemensPerCm).toBe(1200);
+  });
+
+  it("rejects water solubility on liquid fertilizers", () => {
+    expect(() =>
+      createTestFertilizer({
+        name: "Liquid with solubility",
+        ...liquidLiter1120,
+        waterSolubilityGramsPerLiterAt20C: 10,
+      }),
+    ).toThrowError(
+      new DomainError(
+        FertilizerErrorCode.WATER_SOLUBILITY_LIQUID_FORBIDDEN,
+        "Water solubility applies to solid fertilizers only.",
+      ),
+    );
+  });
+
+  it("rejects non-integer aqueous solution conductivity", () => {
+    expect(() =>
+      createTestFertilizer({
+        name: "Bad conductivity",
+        ...solidKg,
+        aqueousSolutionConductivityMicrosiemensPerCm: 12.5,
+      }),
+    ).toThrowError(
+      new DomainError(
+        FertilizerErrorCode.AQUEOUS_SOLUTION_CONDUCTIVITY_INVALID,
+        "Electrical conductivity must be a whole number of microsiemens per centimeter.",
+      ),
+    );
+  });
+
+  it("clears aqueous fields when update sets null", () => {
+    const fertilizer = createTestFertilizer({
+      name: "With pH",
+      ...solidKg,
+      aqueousSolutionPhOnePercent: 6,
+    });
+    const updated = updateFertilizer(
+      fertilizer,
+      { aqueousSolutionPhOnePercent: null },
+      { now: sequentialClock("2026-12-07T13:00:00.000Z") },
+    );
+    expect(updated.aqueousSolutionPhOnePercent).toBeUndefined();
+  });
+
   it("completa registro de fertilizante migrado", () => {
     const migrated = rehydrateFertilizer({
       id: "00000000-0000-4000-8000-000000000098",

@@ -89,6 +89,11 @@ export async function updateFertilizerWithCompositionsUseCase(
             packageQuantityValue: fertilizerPatch.packageQuantityValue!,
             packageQuantityUnit: fertilizerPatch.packageQuantityUnit,
             netWeightGrams: fertilizerPatch.netWeightGrams!,
+            waterSolubilityGramsPerLiterAt20C:
+              fertilizerPatch.waterSolubilityGramsPerLiterAt20C,
+            aqueousSolutionPhOnePercent: fertilizerPatch.aqueousSolutionPhOnePercent,
+            aqueousSolutionConductivityMicrosiemensPerCm:
+              fertilizerPatch.aqueousSolutionConductivityMicrosiemensPerCm,
           },
           context.fertilizerDomain,
         )

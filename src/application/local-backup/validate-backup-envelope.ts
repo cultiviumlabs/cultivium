@@ -9,6 +9,11 @@ import { isSnapshotOrigin } from "../../domain/dosage-snapshots/snapshot-origin"
 import { assertValidFertilizerCompositionRecord } from "../../domain/fertilizer-compositions/fertilizer-composition";
 import { assertValidFertilizerPriceRecord } from "../../domain/fertilizer-prices/fertilizer-price";
 import {
+  assertNonNegativeInteger,
+  assertAqueousSolutionPh,
+  FertilizerAqueousSolutionErrorCode,
+} from "../../domain/fertilizers/fertilizer-aqueous-solution-properties";
+import {
   assertValidFertilizerRecord,
   rehydrateFertilizer,
   type Fertilizer,
@@ -176,7 +181,94 @@ const FERTILIZER_BACKUP_KEYS = [
   "updatedAt",
   "densityValue",
   "densityUnit",
+  "waterSolubilityGramsPerLiterAt20C",
+  "aqueousSolutionPhOnePercent",
+  "aqueousSolutionConductivityMicrosiemensPerCm",
 ] as const;
+
+function parseFertilizerAqueousSolutionBackupFields(
+  record: Record<string, unknown>,
+  path: string,
+  physicalState: Fertilizer["physicalState"],
+): Pick<
+  Fertilizer,
+  | "waterSolubilityGramsPerLiterAt20C"
+  | "aqueousSolutionPhOnePercent"
+  | "aqueousSolutionConductivityMicrosiemensPerCm"
+> {
+  const solubilityRaw = record.waterSolubilityGramsPerLiterAt20C;
+  const phRaw = record.aqueousSolutionPhOnePercent;
+  const conductivityRaw = record.aqueousSolutionConductivityMicrosiemensPerCm;
+
+  let waterSolubilityGramsPerLiterAt20C: number | undefined;
+  if (solubilityRaw !== undefined && solubilityRaw !== null) {
+    waterSolubilityGramsPerLiterAt20C = assertInteger(
+      solubilityRaw,
+      `${path}.waterSolubilityGramsPerLiterAt20C`,
+    );
+    try {
+      assertNonNegativeInteger(
+        waterSolubilityGramsPerLiterAt20C,
+        FertilizerAqueousSolutionErrorCode.WATER_SOLUBILITY_INVALID,
+        "Water solubility must be a whole number of grams per liter at 20 °C.",
+      );
+    } catch (error) {
+      invalid(
+        error instanceof Error ? error.message : `${path}.waterSolubilityGramsPerLiterAt20C is invalid.`,
+      );
+    }
+  }
+
+  let aqueousSolutionPhOnePercent: number | undefined;
+  if (phRaw !== undefined && phRaw !== null) {
+    aqueousSolutionPhOnePercent = assertFiniteNumber(
+      phRaw,
+      `${path}.aqueousSolutionPhOnePercent`,
+    );
+    try {
+      assertAqueousSolutionPh(aqueousSolutionPhOnePercent);
+    } catch (error) {
+      invalid(
+        error instanceof Error ? error.message : `${path}.aqueousSolutionPhOnePercent is invalid.`,
+      );
+    }
+  }
+
+  let aqueousSolutionConductivityMicrosiemensPerCm: number | undefined;
+  if (conductivityRaw !== undefined && conductivityRaw !== null) {
+    aqueousSolutionConductivityMicrosiemensPerCm = assertInteger(
+      conductivityRaw,
+      `${path}.aqueousSolutionConductivityMicrosiemensPerCm`,
+    );
+    try {
+      assertNonNegativeInteger(
+        aqueousSolutionConductivityMicrosiemensPerCm,
+        FertilizerAqueousSolutionErrorCode.AQUEOUS_SOLUTION_CONDUCTIVITY_INVALID,
+        "Electrical conductivity must be a whole number of microsiemens per centimeter.",
+      );
+    } catch (error) {
+      invalid(
+        error instanceof Error
+          ? error.message
+          : `${path}.aqueousSolutionConductivityMicrosiemensPerCm is invalid.`,
+      );
+    }
+  }
+
+  if (physicalState === "LIQUID" && waterSolubilityGramsPerLiterAt20C !== undefined) {
+    invalid(`${path} cannot include water solubility for a liquid fertilizer.`);
+  }
+
+  return {
+    ...(waterSolubilityGramsPerLiterAt20C !== undefined
+      ? { waterSolubilityGramsPerLiterAt20C }
+      : {}),
+    ...(aqueousSolutionPhOnePercent !== undefined ? { aqueousSolutionPhOnePercent } : {}),
+    ...(aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+      ? { aqueousSolutionConductivityMicrosiemensPerCm }
+      : {}),
+  };
+}
 
 function parseFertilizers(raw: unknown[]): CultiviumBackupEnvelope["fertilizers"] {
   return raw.map((entry, index) => {
@@ -249,6 +341,12 @@ function parseFertilizers(raw: unknown[]): CultiviumBackupEnvelope["fertilizers"
       invalid(`${path} must include package quantity, unit, and net weight when complete.`);
     }
 
+  const aqueousSolutionFields = parseFertilizerAqueousSolutionBackupFields(
+    record,
+    path,
+    physicalState,
+  );
+
     return rehydrateFertilizer({
       id: assertUuid(record.id, `${path}.id`),
       name: assertString(record.name, `${path}.name`),
@@ -264,6 +362,7 @@ function parseFertilizers(raw: unknown[]): CultiviumBackupEnvelope["fertilizers"
             netWeightGrams: netWeightGrams!,
           }
         : {}),
+      ...aqueousSolutionFields,
       isArchived: assertBoolean(record.isArchived, `${path}.isArchived`),
       createdAt: assertString(record.createdAt, `${path}.createdAt`),
       updatedAt: assertString(record.updatedAt, `${path}.updatedAt`),

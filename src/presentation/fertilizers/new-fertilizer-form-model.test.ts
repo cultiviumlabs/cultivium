@@ -9,6 +9,7 @@ import type { Nutrient } from "../../domain/nutrients/nutrient";
 import {
   buildCompositionDraftLine,
   emptyCompositionEditorFormState,
+  applyPhysicalStateChangeToDetails,
   emptyFertilizerDetailsFormState,
   formatNutrientRowNormalizationPreview,
   resolveCompositionEditorNormalizationPreview,
@@ -57,6 +58,29 @@ describe("newFertilizerFormModel", () => {
       "Fe",
       "P",
     ]);
+  });
+
+  it("clears water solubility when physical state changes to liquid", () => {
+    const changed = applyPhysicalStateChangeToDetails(
+      {
+        ...emptyFertilizerDetailsFormState(),
+        waterSolubilityGramsPerLiterAt20C: "200",
+      },
+      "LIQUID",
+    );
+    expect(changed.waterSolubilityGramsPerLiterAt20C).toBe("");
+    expect(changed.physicalState).toBe("LIQUID");
+  });
+
+  it("rejects non-whole aqueous conductivity in details validation", () => {
+    const errors = validateFertilizerDetailsForm({
+      ...emptyFertilizerDetailsFormState(),
+      name: "Product",
+      packageQuantityValue: "1000",
+      netWeightGrams: "1000",
+      aqueousSolutionConductivityMicrosiemensPerCm: "10.2",
+    });
+    expect(errors.aqueousSolutionConductivityMicrosiemensPerCm).toContain("whole number");
   });
 
   it("validates invalid liquid net weight", () => {

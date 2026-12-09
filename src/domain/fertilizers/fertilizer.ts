@@ -13,6 +13,19 @@ import {
   isFertilizerPhysicalState,
   type FertilizerPhysicalState,
 } from "./fertilizer-physical-state";
+import {
+  assertValidFertilizerAqueousSolutionProperties,
+  FertilizerAqueousSolutionErrorCode,
+  resolveFertilizerAqueousSolutionProperties,
+  type FertilizerAqueousSolutionProperties,
+  type FertilizerAqueousSolutionPropertyInput,
+} from "./fertilizer-aqueous-solution-properties";
+
+export {
+  FertilizerAqueousSolutionErrorCode,
+  type FertilizerAqueousSolutionProperties,
+  type FertilizerAqueousSolutionPropertyInput,
+} from "./fertilizer-aqueous-solution-properties";
 
 export const FertilizerErrorCode = {
   NAME_REQUIRED: "FERTILIZER_NAME_REQUIRED",
@@ -27,6 +40,7 @@ export const FertilizerErrorCode = {
   ID_INVALID: "FERTILIZER_ID_INVALID",
   ID_IMMUTABLE: "FERTILIZER_ID_IMMUTABLE",
   CREATED_AT_IMMUTABLE: "FERTILIZER_CREATED_AT_IMMUTABLE",
+  ...FertilizerAqueousSolutionErrorCode,
 } as const;
 
 export type Fertilizer = {
@@ -38,12 +52,15 @@ export type Fertilizer = {
   readonly packageQuantityValue?: number;
   readonly packageQuantityUnit?: FertilizerPackageQuantityUnit;
   readonly netWeightGrams?: number;
+  readonly waterSolubilityGramsPerLiterAt20C?: number;
+  readonly aqueousSolutionPhOnePercent?: number;
+  readonly aqueousSolutionConductivityMicrosiemensPerCm?: number;
   readonly isArchived: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
 
-export type CreateFertilizerInput = {
+export type CreateFertilizerInput = FertilizerAqueousSolutionPropertyInput & {
   name: string;
   description?: string | null;
   physicalState?: FertilizerPhysicalState | string;
@@ -52,7 +69,7 @@ export type CreateFertilizerInput = {
   netWeightGrams: number;
 };
 
-export type UpdateFertilizerInput = {
+export type UpdateFertilizerInput = FertilizerAqueousSolutionPropertyInput & {
   name?: string;
   description?: string | null;
   physicalState?: FertilizerPhysicalState | string;
@@ -72,6 +89,9 @@ export type RehydrateFertilizerInput = {
   readonly packageQuantityValue?: number;
   readonly packageQuantityUnit?: FertilizerPackageQuantityUnit;
   readonly netWeightGrams?: number;
+  readonly waterSolubilityGramsPerLiterAt20C?: number;
+  readonly aqueousSolutionPhOnePercent?: number;
+  readonly aqueousSolutionConductivityMicrosiemensPerCm?: number;
   readonly isArchived: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -139,6 +159,7 @@ export function assertValidFertilizerRecord(fertilizer: Fertilizer): void {
   }
 
   if (fertilizer.physicalPropertiesStatus === "NEEDS_REGISTRATION") {
+    assertValidFertilizerAqueousSolutionProperties(fertilizer.physicalState, fertilizer);
     return;
   }
 
@@ -148,6 +169,8 @@ export function assertValidFertilizerRecord(fertilizer: Fertilizer): void {
     fertilizer.packageQuantityUnit,
     fertilizer.netWeightGrams,
   );
+
+  assertValidFertilizerAqueousSolutionProperties(fertilizer.physicalState, fertilizer);
 }
 
 export function createFertilizer(
@@ -166,6 +189,7 @@ export function createFertilizer(
   const description = persistDescription(input.description);
   const physicalState = persistPhysicalState(input.physicalState ?? "SOLID");
   const packageFields = resolveCompletePackageFields(physicalState, input);
+  const aqueousSolutionFields = resolveFertilizerAqueousSolutionProperties(physicalState, input);
 
   const id = env.createId();
   if (!isUuidV4(id)) {
@@ -182,6 +206,7 @@ export function createFertilizer(
     physicalState,
     physicalPropertiesStatus: "COMPLETE",
     ...packageFields,
+    ...aqueousSolutionFields,
     ...(description !== undefined ? { description } : {}),
     isArchived: false,
     createdAt: timestamp,
@@ -231,6 +256,7 @@ export function updateFertilizer(
       : persistPhysicalState(patch.physicalState);
 
   const packagePatch = resolvePackagePatch(patch, current, physicalState);
+  const aqueousPatch = resolveAqueousSolutionPatch(patch, current, physicalState);
   const isArchived = patch.isArchived === undefined ? current.isArchived : patch.isArchived;
 
   const next: Fertilizer = {
@@ -239,6 +265,7 @@ export function updateFertilizer(
     physicalState,
     physicalPropertiesStatus: "COMPLETE",
     ...packagePatch,
+    ...aqueousPatch,
     ...(description !== undefined ? { description } : {}),
     isArchived,
     createdAt: current.createdAt,
@@ -274,6 +301,10 @@ export function completeFertilizerRegistration(
         packageQuantityValue: input.packageQuantityValue,
         packageQuantityUnit: input.packageQuantityUnit,
         netWeightGrams: input.netWeightGrams,
+        waterSolubilityGramsPerLiterAt20C: input.waterSolubilityGramsPerLiterAt20C,
+        aqueousSolutionPhOnePercent: input.aqueousSolutionPhOnePercent,
+        aqueousSolutionConductivityMicrosiemensPerCm:
+          input.aqueousSolutionConductivityMicrosiemensPerCm,
       },
       dependencies,
     );
@@ -294,6 +325,7 @@ export function completeFertilizerRegistration(
     physicalState,
     physicalPropertiesStatus: "COMPLETE",
     ...packageFields,
+    ...resolveFertilizerAqueousSolutionProperties(physicalState, input),
     ...(description !== undefined ? { description } : {}),
     updatedAt: env.now().toISOString(),
   };
@@ -478,8 +510,34 @@ function hasEffectiveChange(current: Fertilizer, next: Fertilizer): boolean {
     current.packageQuantityValue !== next.packageQuantityValue ||
     current.packageQuantityUnit !== next.packageQuantityUnit ||
     current.netWeightGrams !== next.netWeightGrams ||
+    current.waterSolubilityGramsPerLiterAt20C !== next.waterSolubilityGramsPerLiterAt20C ||
+    current.aqueousSolutionPhOnePercent !== next.aqueousSolutionPhOnePercent ||
+    current.aqueousSolutionConductivityMicrosiemensPerCm !==
+      next.aqueousSolutionConductivityMicrosiemensPerCm ||
     current.isArchived !== next.isArchived
   );
+}
+
+function resolveAqueousSolutionPatch(
+  patch: UpdateFertilizerInput,
+  current: Fertilizer,
+  physicalState: FertilizerPhysicalState,
+): FertilizerAqueousSolutionProperties {
+  const merged: FertilizerAqueousSolutionPropertyInput = {
+    waterSolubilityGramsPerLiterAt20C:
+      patch.waterSolubilityGramsPerLiterAt20C !== undefined
+        ? patch.waterSolubilityGramsPerLiterAt20C
+        : current.waterSolubilityGramsPerLiterAt20C,
+    aqueousSolutionPhOnePercent:
+      patch.aqueousSolutionPhOnePercent !== undefined
+        ? patch.aqueousSolutionPhOnePercent
+        : current.aqueousSolutionPhOnePercent,
+    aqueousSolutionConductivityMicrosiemensPerCm:
+      patch.aqueousSolutionConductivityMicrosiemensPerCm !== undefined
+        ? patch.aqueousSolutionConductivityMicrosiemensPerCm
+        : current.aqueousSolutionConductivityMicrosiemensPerCm,
+  };
+  return resolveFertilizerAqueousSolutionProperties(physicalState, merged);
 }
 
 function persistPhysicalState(raw: FertilizerPhysicalState | string): FertilizerPhysicalState {

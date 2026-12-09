@@ -419,6 +419,7 @@ export const FertilizerRegistrationFormFields = forwardRef(function FertilizerRe
                   onClearDetailsError("physicalState");
                   onClearDetailsError("packageQuantityValue");
                   onClearDetailsError("netWeightGrams");
+                  onClearDetailsError("waterSolubilityGramsPerLiterAt20C");
                   if (hadPackageQuantity && previousState !== value) {
                     setPackageUnitReview({ previousState, nextState: value });
                     queueMicrotask(() => {
@@ -506,6 +507,70 @@ export const FertilizerRegistrationFormFields = forwardRef(function FertilizerRe
                 Derived density: {derivedDensity}
               </Alert>
             ) : null}
+
+            <Box>
+              <Typography variant="subtitle1" component="h3">
+                Aqueous solution properties (optional)
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Label data for a standard dilute solution. These do not affect nutrient calculations.
+              </Typography>
+            </Box>
+
+            {details.physicalState === "SOLID" ? (
+              <TextField
+                label="Water solubility at 20 °C (g/L)"
+                value={details.waterSolubilityGramsPerLiterAt20C}
+                onChange={(event) => {
+                  onDetailsChange({ waterSolubilityGramsPerLiterAt20C: event.target.value });
+                  onClearDetailsError("waterSolubilityGramsPerLiterAt20C");
+                }}
+                fullWidth
+                disabled={formDisabled}
+                error={detailsErrors.waterSolubilityGramsPerLiterAt20C !== undefined}
+                helperText={
+                  detailsErrors.waterSolubilityGramsPerLiterAt20C ??
+                  "Optional. Whole number; solids only."
+                }
+                inputProps={{ inputMode: "numeric" }}
+              />
+            ) : null}
+
+            <TextField
+              label="pH (1% aqueous solution)"
+              value={details.aqueousSolutionPhOnePercent}
+              onChange={(event) => {
+                onDetailsChange({ aqueousSolutionPhOnePercent: event.target.value });
+                onClearDetailsError("aqueousSolutionPhOnePercent");
+              }}
+              fullWidth
+              disabled={formDisabled}
+              error={detailsErrors.aqueousSolutionPhOnePercent !== undefined}
+              helperText={
+                detailsErrors.aqueousSolutionPhOnePercent ??
+                "Optional. Value from 0 to 14."
+              }
+              inputProps={{ inputMode: "decimal" }}
+            />
+
+            <TextField
+              label="Electrical conductivity (μS/cm)"
+              value={details.aqueousSolutionConductivityMicrosiemensPerCm}
+              onChange={(event) => {
+                onDetailsChange({
+                  aqueousSolutionConductivityMicrosiemensPerCm: event.target.value,
+                });
+                onClearDetailsError("aqueousSolutionConductivityMicrosiemensPerCm");
+              }}
+              fullWidth
+              disabled={formDisabled}
+              error={detailsErrors.aqueousSolutionConductivityMicrosiemensPerCm !== undefined}
+              helperText={
+                detailsErrors.aqueousSolutionConductivityMicrosiemensPerCm ??
+                "Optional. Whole number for a 1 g/L or 1 mL/L aqueous solution."
+              }
+              inputProps={{ inputMode: "numeric" }}
+            />
           </Stack>
         </Paper>
 

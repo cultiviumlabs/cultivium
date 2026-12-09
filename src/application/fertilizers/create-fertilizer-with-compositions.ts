@@ -58,17 +58,8 @@ export async function createFertilizerWithCompositionsUseCase(
     );
   }
 
-  const fertilizer = createFertilizer(
-    {
-      name: input.name,
-      description: input.description,
-      physicalState: input.physicalState,
-      packageQuantityValue: input.packageQuantityValue,
-      packageQuantityUnit: input.packageQuantityUnit,
-      netWeightGrams: input.netWeightGrams,
-    },
-    context.fertilizerDomain,
-  );
+  const { compositions: _compositionDeclarations, ...fertilizerInput } = input;
+  const fertilizer = createFertilizer(fertilizerInput, context.fertilizerDomain);
 
   const declarationInputs = input.compositions ?? [];
   const seenNutrientIds = new Set<string>();

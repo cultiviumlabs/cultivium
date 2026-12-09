@@ -106,6 +106,9 @@ describe("edit fertilizer form model", () => {
         physicalState: "SOLID",
         packageQuantityValue: "1000",
         netWeightGrams: "1000",
+        waterSolubilityGramsPerLiterAt20C: "",
+        aqueousSolutionPhOnePercent: "",
+        aqueousSolutionConductivityMicrosiemensPerCm: "",
       },
       rows,
     );
