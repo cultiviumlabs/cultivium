@@ -176,6 +176,22 @@
       "updatedAt": "2026-12-09T20:14:55.803Z"
     },
     {
+      "id": "06284c1a-e0cf-4907-95e4-b5662b46a2d5",
+      "name": "CalcioGreen PS Plus",
+      "description": "Green Has",
+      "physicalState": "SOLID",
+      "physicalPropertiesStatus": "COMPLETE",
+      "packageQuantityValue": 1000,
+      "packageQuantityUnit": "G",
+      "netWeightGrams": 1000,
+      "waterSolubilityGramsPerLiterAt20C": 130,
+      "aqueousSolutionPhOnePercent": 7,
+      "aqueousSolutionConductivityMicrosiemensPerCm": 1350,
+      "isArchived": false,
+      "createdAt": "2026-12-09T21:00:13.352Z",
+      "updatedAt": "2026-12-09T21:03:09.910Z"
+    },
+    {
       "id": "18073bc2-d367-4cb7-b7ae-cfd6082d4ef3",
       "name": "MKP - Fosfato Monopotássico",
       "description": "Jaraguá",
@@ -252,6 +268,22 @@
       "isArchived": false,
       "createdAt": "2026-12-09T20:22:24.817Z",
       "updatedAt": "2026-12-09T20:22:24.817Z"
+    },
+    {
+      "id": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "name": "MagnesioGreen Attivato",
+      "description": "Green Has",
+      "physicalState": "SOLID",
+      "physicalPropertiesStatus": "COMPLETE",
+      "packageQuantityValue": 1000,
+      "packageQuantityUnit": "G",
+      "netWeightGrams": 1000,
+      "waterSolubilityGramsPerLiterAt20C": 470,
+      "aqueousSolutionPhOnePercent": 6.5,
+      "aqueousSolutionConductivityMicrosiemensPerCm": 845,
+      "isArchived": false,
+      "createdAt": "2026-12-09T20:53:02.337Z",
+      "updatedAt": "2026-12-09T21:02:21.991Z"
     },
     {
       "id": "813c53be-f7bc-4634-aceb-4b83a54478b2",
@@ -381,6 +413,16 @@
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
+      "id": "29973b4e-89f5-40cb-a5f4-78312302bbfb",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "nutrientId": "08c53281-4363-4c82-ae15-9f56fe2f090b",
+      "declaredValue": 0.15,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 0.15,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
       "id": "2b77122e-2216-475f-bd7b-2fe061b2faf3",
       "fertilizerId": "813c53be-f7bc-4634-aceb-4b83a54478b2",
       "nutrientId": "619ba210-2092-40f2-a577-6a73631c127d",
@@ -388,6 +430,16 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "ELEMENTAL",
       "normalizedValue": 15,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "2c408538-7dce-4757-8cdf-37b0b342dedf",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "nutrientId": "d7864a25-5b46-4e06-8c60-871d7eaf4f71",
+      "declaredValue": 12.3,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 12.3,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -468,6 +520,16 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "N",
       "normalizedValue": 4,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "3c66c24c-90d8-419b-99e2-194fdacb0a5f",
+      "fertilizerId": "06284c1a-e0cf-4907-95e4-b5662b46a2d5",
+      "nutrientId": "0292503f-5a07-4ff8-a71f-1355b96f5639",
+      "declaredValue": 28.6,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 28.6,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -671,6 +733,16 @@
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
+      "id": "ccd21690-a826-448e-b796-96db7d497c36",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "nutrientId": "d22feff6-b3f6-4d69-a033-7321a142a670",
+      "declaredValue": 9.3,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 9.3,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
       "id": "d2e0e326-3dcd-4a9e-adfb-bcd7bb10c919",
       "fertilizerId": "887e2013-475a-40f0-b4cd-527b6c3d5911",
       "nutrientId": "bbe4eaf5-4086-4df4-8a06-139dd39fd79d",
@@ -678,6 +750,26 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "N",
       "normalizedValue": 4.5,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "dc71eef9-957e-4db9-bc50-d014ef3f825a",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "nutrientId": "619ba210-2092-40f2-a577-6a73631c127d",
+      "declaredValue": 0.1,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 0.1,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "dec15cf0-7595-4b8a-8ab1-ae17d8cec553",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "nutrientId": "d86684e9-a413-42b6-9eb4-04b1ad6e70fd",
+      "declaredValue": 0.1,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 0.1,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -708,6 +800,16 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "ELEMENTAL",
       "normalizedValue": 0.2,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "fabcc138-f08a-4902-8923-3795a8e9bb9a",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "nutrientId": "43b4f36f-3422-43eb-a8d2-5253033d724f",
+      "declaredValue": 0.05,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 0.05,
       "normalizedBase": "PERCENT_MASS_MASS"
     }
   ],
