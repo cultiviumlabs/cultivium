@@ -1,6 +1,7 @@
 import type { Fertilizer } from "../../domain/fertilizers/fertilizer";
 import { defaultWeekLabel } from "../../domain/nutrition-programs/program-defaults";
 import { resolveFertilizerPlanningQuantityUnit } from "../../domain/fertilizers/fertilizer-planning-quantity-unit";
+import { sortFertilizerIdsForProgramDisplay } from "../../domain/nutrition-programs/fertilizer-display-order";
 import type { NutritionProgramDetail } from "../../application/nutrition-programs/get-nutrition-program-detail";
 import type { Dosage } from "../../domain/nutrition-programs/dosage";
 
@@ -73,7 +74,10 @@ export function buildProgramSpreadsheetModel(
     }
   }
 
-  const rows: SpreadsheetFertilizerRow[] = [...fertilizerIds].map((fertilizerId) => {
+  const rowByFertilizerId = new Map<string, SpreadsheetFertilizerRow>();
+  const nameByFertilizerId = new Map<string, string>();
+
+  for (const fertilizerId of fertilizerIds) {
     const fromCatalog = fertilizersById.get(fertilizerId);
     const fromSnapshot = detail.weeks
       .flatMap((week) => week.dosages)
@@ -86,15 +90,23 @@ export function buildProgramSpreadsheetModel(
           .flatMap((w) => w.dosages)
           .find((d) => d.dosage.fertilizerId === fertilizerId)?.dosage.quantityUnit ?? "G");
 
-    return {
+    nameByFertilizerId.set(fertilizerId, name);
+    rowByFertilizerId.set(fertilizerId, {
       fertilizerId,
       name,
       unitSuffix: quantityUnit === "ML" ? "mL" : "g",
       quantityUnit,
-    };
-  });
+    });
+  }
 
-  rows.sort((left, right) => left.name.localeCompare(right.name));
+  const sortedFertilizerIds = sortFertilizerIdsForProgramDisplay(
+    [...fertilizerIds],
+    nameByFertilizerId,
+    detail.program.fertilizerDisplayOrderIds,
+  );
+  const rows: SpreadsheetFertilizerRow[] = sortedFertilizerIds
+    .map((fertilizerId) => rowByFertilizerId.get(fertilizerId))
+    .filter((row): row is SpreadsheetFertilizerRow => row !== undefined);
 
   for (const row of rows) {
     for (const column of columns) {

@@ -73,6 +73,8 @@ export function NutritionProgramDetailPage() {
   const [editMetadataOpen, setEditMetadataOpen] = useState(false);
   const [isSavingMetadata, setIsSavingMetadata] = useState(false);
   const [metadataSaveError, setMetadataSaveError] = useState<string | null>(null);
+  const [fertilizerOrderSaveError, setFertilizerOrderSaveError] = useState<string | null>(null);
+  const [isSavingFertilizerOrder, setIsSavingFertilizerOrder] = useState(false);
   const [isPastingDosageSeries, setIsPastingDosageSeries] = useState(false);
 
   const [addWeekOpen, setAddWeekOpen] = useState(false);
@@ -531,6 +533,24 @@ export function NutritionProgramDetailPage() {
     setEditMetadataOpen(true);
   }
 
+  async function handleFertilizerDisplayOrderChange(orderedFertilizerIds: readonly string[]) {
+    setIsSavingFertilizerOrder(true);
+    setFertilizerOrderSaveError(null);
+    try {
+      const updatedProgram = await nutritionPrograms.updateFertilizerDisplayOrder(
+        programId,
+        orderedFertilizerIds,
+      );
+      setDetail((current) =>
+        current === null ? current : { ...current, program: updatedProgram },
+      );
+    } catch (error) {
+      setFertilizerOrderSaveError(getUserFacingErrorMessage(error));
+    } finally {
+      setIsSavingFertilizerOrder(false);
+    }
+  }
+
   async function handleSaveProgramMetadata(input: { name: string; description: string | null }) {
     setIsSavingMetadata(true);
     setMetadataSaveError(null);
@@ -720,6 +740,9 @@ export function NutritionProgramDetailPage() {
             setRemoveFertilizerTarget({ fertilizerId, name })
           }
           weekCostByWeekId={weekCostByWeekId}
+          onFertilizerDisplayOrderChange={handleFertilizerDisplayOrderChange}
+          fertilizerOrderSaveError={fertilizerOrderSaveError}
+          isSavingFertilizerOrder={isSavingFertilizerOrder}
         />
         {focusedDosageConsult !== null && (
           <DosageCostConsultPanel

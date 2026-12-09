@@ -144,4 +144,71 @@ describe("buildProgramSpreadsheetModel", () => {
     const model = buildProgramSpreadsheetModel(detail, new Map([[fertilizer.id, fertilizer]]));
     expect(model.columns.map((column) => column.sortOrder)).toEqual([1, 2]);
   });
+
+  it("orders fertilizer rows by program display order", () => {
+    const fertA = createTestFertilizer({ name: "Alpha" }, domain);
+    const fertB = createTestFertilizer({ name: "Beta" }, domain);
+    const program = createNutritionProgram(
+      { name: "Spring", fertilizerDisplayOrderIds: [fertB.id, fertA.id] },
+      domain,
+    );
+    const detail: NutritionProgramDetail = {
+      program,
+      weeks: [
+        {
+          week: { id: "w1", programId: program.id, label: "Week 1", sortOrder: 1 },
+          recipe: { id: "r1", weekId: "w1", nutrientDeliveries: [] },
+          dosages: [
+            {
+              dosage: {
+                id: "d1",
+                recipeId: "r1",
+                fertilizerId: fertA.id,
+                activeSnapshotId: "00000000-0000-4000-8000-000000000002",
+                quantity: 1,
+                quantityUnit: "G",
+                sortOrder: 1,
+              },
+              snapshot: {
+                fertilizerName: fertA.name,
+                physicalState: "SOLID",
+                packageQuantityValue: 1000,
+                packageQuantityUnit: "G",
+                netWeightGrams: 1000,
+                compositionEntries: [],
+              },
+            },
+            {
+              dosage: {
+                id: "d2",
+                recipeId: "r1",
+                fertilizerId: fertB.id,
+                activeSnapshotId: "00000000-0000-4000-8000-000000000003",
+                quantity: 2,
+                quantityUnit: "G",
+                sortOrder: 2,
+              },
+              snapshot: {
+                fertilizerName: fertB.name,
+                physicalState: "SOLID",
+                packageQuantityValue: 1000,
+                packageQuantityUnit: "G",
+                netWeightGrams: 1000,
+                compositionEntries: [],
+              },
+            },
+          ],
+        },
+      ],
+    } as NutritionProgramDetail;
+
+    const model = buildProgramSpreadsheetModel(
+      detail,
+      new Map([
+        [fertA.id, fertA],
+        [fertB.id, fertB],
+      ]),
+    );
+    expect(model.rows.map((row) => row.fertilizerId)).toEqual([fertB.id, fertA.id]);
+  });
 });

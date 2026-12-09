@@ -1,6 +1,26 @@
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DraggableAttributes,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  Alert,
   Box,
   Button,
   CircularProgress,
@@ -16,7 +36,8 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ClipboardEvent, KeyboardEvent } from "react";
+import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
+import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 import {
   buildProgramSpreadsheetModel,
   getSpreadsheetCell,
@@ -27,6 +48,7 @@ import {
   spreadsheetWeekColumnSx,
   spreadsheetWeekColumnWidthPx,
   type ProgramSpreadsheetModel,
+  type SpreadsheetFertilizerRow,
 } from "./program-spreadsheet-model";
 import type { NutritionProgramDetail } from "../../application/nutrition-programs/get-nutrition-program-detail";
 import type { Fertilizer } from "../../domain/fertilizers/fertilizer";
@@ -61,6 +83,9 @@ type ProgramSpreadsheetProps = {
   readonly onRemoveFertilizerClick: (fertilizerId: string, name: string) => void;
   readonly referenceVolume?: number;
   readonly weekCostByWeekId: ReadonlyMap<string, WeekDosageCostSummary>;
+  readonly onFertilizerDisplayOrderChange?: (orderedFertilizerIds: readonly string[]) => void | Promise<void>;
+  readonly fertilizerOrderSaveError?: string | null;
+  readonly isSavingFertilizerOrder?: boolean;
 };
 
 function draftKey(fertilizerId: string, recipeId: string): string {
@@ -86,8 +111,14 @@ export function ProgramSpreadsheet({
   onRemoveFertilizerClick,
   referenceVolume,
   weekCostByWeekId,
+  onFertilizerDisplayOrderChange,
+  fertilizerOrderSaveError = null,
+  isSavingFertilizerOrder = false,
 }: ProgramSpreadsheetProps) {
   const [previewWeekId, setPreviewWeekId] = useState<string | null>(null);
+  const [optimisticFertilizerOrderIds, setOptimisticFertilizerOrderIds] = useState<
+    readonly string[] | null
+  >(null);
 
   const model = useMemo(
     () =>
@@ -98,6 +129,70 @@ export function ProgramSpreadsheet({
       ),
     [detail, fertilizers, referenceVolume],
   );
+
+  const serverFertilizerOrderKey =
+    detail.program.fertilizerDisplayOrderIds?.join("\0") ?? "";
+
+  useEffect(() => {
+    setOptimisticFertilizerOrderIds(null);
+  }, [detail.program.id, serverFertilizerOrderKey]);
+
+  useEffect(() => {
+    if (fertilizerOrderSaveError !== null) {
+      setOptimisticFertilizerOrderIds(null);
+    }
+  }, [fertilizerOrderSaveError]);
+
+  const displayRows = useMemo((): readonly SpreadsheetFertilizerRow[] => {
+    if (optimisticFertilizerOrderIds === null) {
+      return model.rows;
+    }
+    const rowById = new Map(model.rows.map((row) => [row.fertilizerId, row]));
+    const ordered: SpreadsheetFertilizerRow[] = [];
+    for (const fertilizerId of optimisticFertilizerOrderIds) {
+      const row = rowById.get(fertilizerId);
+      if (row !== undefined) {
+        ordered.push(row);
+      }
+    }
+    for (const row of model.rows) {
+      if (!optimisticFertilizerOrderIds.includes(row.fertilizerId)) {
+        ordered.push(row);
+      }
+    }
+    return ordered;
+  }, [model.rows, optimisticFertilizerOrderIds]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const reorderDisabled =
+    model.rows.length < 2 ||
+    onFertilizerDisplayOrderChange === undefined ||
+    isSavingFertilizerOrder;
+
+  const persistFertilizerOrder = (orderedFertilizerIds: readonly string[]) => {
+    void onFertilizerDisplayOrderChange?.(orderedFertilizerIds);
+  };
+
+  const handleFertilizerDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over === null || active.id === over.id) {
+      return;
+    }
+    const oldIndex = displayRows.findIndex((row) => row.fertilizerId === active.id);
+    const newIndex = displayRows.findIndex((row) => row.fertilizerId === over.id);
+    if (oldIndex < 0 || newIndex < 0) {
+      return;
+    }
+    const nextOrderIds = arrayMove([...displayRows], oldIndex, newIndex).map(
+      (row) => row.fertilizerId,
+    );
+    setOptimisticFertilizerOrderIds(nextOrderIds);
+    persistFertilizerOrder(nextOrderIds);
+  };
 
   function tryCommitCell(
     key: string,
@@ -145,6 +240,11 @@ export function ProgramSpreadsheet({
         borderColor: "divider",
       }}
     >
+      {fertilizerOrderSaveError !== null ? (
+        <Alert severity="error" sx={{ m: 1, py: 0.25 }}>
+          {fertilizerOrderSaveError}
+        </Alert>
+      ) : null}
       <Table size="small" stickyHeader sx={{ width: "max-content" }}>
         <colgroup>
           <col />
@@ -270,8 +370,23 @@ export function ProgramSpreadsheet({
             </TableRow>
           ) : (
             <>
-            {model.rows.map((row) => (
-              <TableRow key={row.fertilizerId}>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleFertilizerDragEnd}
+            >
+              <SortableContext
+                items={displayRows.map((row) => row.fertilizerId)}
+                strategy={verticalListSortingStrategy}
+              >
+            {displayRows.map((row) => (
+              <SortableFertilizerTableRow
+                key={row.fertilizerId}
+                fertilizerId={row.fertilizerId}
+                reorderDisabled={reorderDisabled}
+              >
+                {(dragHandle) => (
+                  <>
                 <TableCell sx={{ ...spreadsheetFertilizerColumnSx, zIndex: 2 }}>
                   <Box
                     sx={{
@@ -281,21 +396,28 @@ export function ProgramSpreadsheet({
                       gap: 0.5,
                     }}
                   >
-                    <Typography
-                      component="span"
-                      variant="body2"
-                      sx={{ fontWeight: 600, minWidth: 0 }}
-                    >
-                      {row.name}{" "}
+                    <Box sx={{ display: "flex", alignItems: "center", minWidth: 0, gap: 0.25 }}>
+                      <FertilizerRowDragHandle
+                        fertilizerName={row.name}
+                        reorderDisabled={reorderDisabled}
+                        dragHandle={dragHandle}
+                      />
                       <Typography
                         component="span"
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ fontWeight: 500 }}
+                        variant="body2"
+                        sx={{ fontWeight: 600, minWidth: 0 }}
                       >
-                        ({row.unitSuffix})
+                        {row.name}{" "}
+                        <Typography
+                          component="span"
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ fontWeight: 500 }}
+                        >
+                          ({row.unitSuffix})
+                        </Typography>
                       </Typography>
-                    </Typography>
+                    </Box>
                     <Tooltip title="Remove from program">
                       <IconButton
                         size="small"
@@ -357,8 +479,12 @@ export function ProgramSpreadsheet({
                     </TableCell>
                   );
                 })}
-              </TableRow>
+                  </>
+                )}
+              </SortableFertilizerTableRow>
             ))}
+              </SortableContext>
+            </DndContext>
             <TableRow
               sx={{
                 "& td": {
@@ -421,6 +547,61 @@ export function ProgramSpreadsheet({
       </Table>
     </TableContainer>
     </Box>
+  );
+}
+
+type DragHandleProps = {
+  readonly attributes: DraggableAttributes;
+  readonly listeners: SyntheticListenerMap | undefined;
+};
+
+function SortableFertilizerTableRow({
+  fertilizerId,
+  reorderDisabled,
+  children,
+}: {
+  readonly fertilizerId: string;
+  readonly reorderDisabled: boolean;
+  readonly children: (dragHandle: DragHandleProps) => ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: fertilizerId,
+    disabled: reorderDisabled,
+  });
+  return (
+    <TableRow
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition: isDragging ? transition : undefined,
+        opacity: isDragging ? 0.85 : 1,
+      }}
+    >
+      {children({ attributes, listeners })}
+    </TableRow>
+  );
+}
+
+function FertilizerRowDragHandle({
+  fertilizerName,
+  reorderDisabled,
+  dragHandle,
+}: {
+  readonly fertilizerName: string;
+  readonly reorderDisabled: boolean;
+  readonly dragHandle: DragHandleProps;
+}) {
+  return (
+    <IconButton
+      size="small"
+      aria-label={`Drag ${fertilizerName} to reorder`}
+      disabled={reorderDisabled}
+      sx={{ cursor: reorderDisabled ? "default" : "grab", p: 0.25 }}
+      {...dragHandle.attributes}
+      {...dragHandle.listeners}
+    >
+      <DragIndicatorIcon fontSize="small" />
+    </IconButton>
   );
 }
 
