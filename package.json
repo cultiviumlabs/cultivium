@@ -1,0 +1,44 @@
+{
+  "name": "cultivium",
+  "version": "0.1.0",
+  "description": "Browser-based plant nutrition planning with fertilizers, programs, and formulation",
+  "license": "GPL-3.0-or-later",
+  "author": "julismiro <julismiro@proton.me>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cultiviumlabs/cultivium.git"
+  },
+  "homepage": "https://cultiviumlabs.github.io/cultivium/",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:github-pages-smoke": "vitest run src/infrastructure/github-pages/github-pages-smoke.test.ts src/infrastructure/github-pages/github-pages-routing-smoke.test.tsx",
+    "test:watch": "vitest",
+    "clean": "node scripts/clean.mjs"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^7.3.6",
+    "@mui/material": "^7.3.6",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-router-dom": "^7.10.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.6",
+    "vitest": "^4.0.15"
+  }
+}

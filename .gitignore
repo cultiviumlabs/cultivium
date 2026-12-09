@@ -1,0 +1,37 @@
+# Dependencies
+node_modules
+
+# Build / preview (Vite)
+dist
+dist-ssr
+
+# Tests
+coverage
+test-results
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment (secrets — never commit)
+.env
+.env.*
+!.env.example
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local IDE (project rules stay in .cursor/)
+.idea
+
+# Temp / audit scratch (see scripts/clean.mjs)
+LICENSE.tmp
+agent-tools-audit-extract.txt

@@ -1,0 +1,57 @@
+---
+description: Diretrizes transversais de UX, usabilidade e UI do Cultivium (MUI, acessibilidade, formulários, feedback)
+alwaysApply: true
+---
+
+# Cultivium — UX, usabilidade e experiência do usuário
+
+Toda funcionalidade MUST seguir boas práticas de UX/UI: intuitiva, eficiente, consistente e acessível. Qualidade da experiência faz parte dos critérios de aceite — não entregar interfaces “apenas funcionais”.
+
+## Facilidade de uso
+- Navegação e ações fáceis de entender; menos passos para concluir tarefas.
+- Reconhecimento > memorização; nomenclatura clara no domínio da nutrição vegetal.
+- Evitar ruído visual; organizar por contexto e importância.
+
+## Formulários
+- Agrupar campos relacionados; rótulos claros e persistentes (não só placeholder).
+- Unidades de medida junto aos campos; defaults só quando seguros.
+- Validar com erros próximos ao campo; preservar dados após erro.
+- Evitar formulários longos; usar seções e divulgação progressiva quando ajudar.
+
+## Feedback e comunicação
+- Toda operação: feedback adequado (concluída, falhou, em andamento).
+- Estados de carregamento, vazio, erro e sucesso quando aplicável.
+- Erros explicam o problema e como resolver; evitar jargão técnico ao usuário.
+
+## Prevenção e recuperação de erros
+- Prevenir erros antes de apenas reportá-los; restringir entradas incompatíveis.
+- Confirmar ações destrutivas ou de alto impacto; permitir correção sem reiniciar fluxo.
+- Nunca descartar silenciosamente dados preenchidos.
+
+## Listas e gerenciamento de dados
+- Organização fácil de consultar; busca/ordenação/filtros quando o volume justificar.
+- Diferenciar ativo vs arquivado; ações consistentes (ver, criar, editar, arquivar).
+- Não sobrecarregar tabelas com informação secundária.
+
+## Consistência visual
+- **Material UI (`@mui/material`)** como biblioteca de componentes.
+- Padrões no tema centralizado (cores, tipografia, espaçamento, ícones, botões, mensagens).
+- Reutilizar componentes quando traz consistência real; sem abstrações desnecessárias.
+- Cada feature não deve inventar padrão visual próprio.
+
+## Responsividade
+- Uso adequado em vários tamanhos de tela; adaptar formulários, tabelas e navegação.
+- Não apenas “encolher” o layout desktop.
+
+## Acessibilidade
+- Referência: **WCAG 2.2 nível AA**; navegação por teclado; rótulos acessíveis; contraste adequado.
+- Não usar somente cor para estados/erros; foco visível e ordem lógica de tabulação.
+
+## Checklist antes de concluir uma funcionalidade
+- Tarefa principal é intuitiva? Campos organizados logicamente?
+- O usuário entende o que fazer? Erros prevenidos ou bem explicados?
+- Há feedback nas operações? Consistência com o resto do app?
+- Funciona em telas menores? Acessibilidade principal atendida?
+
+## Decisões de UX
+Quando houver alternativas relevantes, apresentar opções e **recomendar** a melhor para o contexto da funcionalidade. Layout específico de cada tela depende das necessidades reais — estas diretrizes não prescrevem wireframes fixos.

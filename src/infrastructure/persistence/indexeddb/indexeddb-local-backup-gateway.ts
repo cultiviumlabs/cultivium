@@ -1,0 +1,204 @@
+import type { CultiviumBackupEnvelope } from "../../../application/local-backup/backup-envelope";
+import { assertPersistedEnvelopeIntegrity } from "../../../application/local-backup/validate-backup-envelope";
+import type { BackupDosageRecord, BackupWeekRecord } from "../../../application/local-backup/backup-envelope";
+import type { Dosage } from "../../../domain/nutrition-programs/dosage";
+import type { Week } from "../../../domain/nutrition-programs/week";
+import { toFertilizerComposition, toPersistedFertilizerCompositionRecord } from "./fertilizer-composition-record";
+import {
+  normalizeFertilizerNameKey,
+  toFertilizer,
+  toPersistedFertilizerRecord,
+} from "./fertilizer-record";
+import { toNutrient, toPersistedNutrientRecord } from "./nutrient-record";
+import {
+  DOSAGE_SNAPSHOT_STORE,
+  DOSAGE_STORE,
+  FERTILIZER_COMPOSITION_STORE,
+  FERTILIZER_PRICE_STORE,
+  FERTILIZER_STORE,
+  NUTRIENT_STORE,
+  NUTRITION_PROGRAM_STORE,
+  RECIPE_STORE,
+  WEEK_STORE,
+} from "./db-schema";
+import { wrapIndexedDbFailure } from "./idb-errors";
+import { idbRequest, idbTransactionDone } from "./idb-promises";
+import type { PersistedReferenceRegistry } from "./persisted-reference-registry";
+import { hydrateReferenceRegistryFromDatabase } from "./open-database";
+
+const BACKUP_STORES = [
+  NUTRIENT_STORE,
+  FERTILIZER_STORE,
+  FERTILIZER_COMPOSITION_STORE,
+  FERTILIZER_PRICE_STORE,
+  NUTRITION_PROGRAM_STORE,
+  WEEK_STORE,
+  RECIPE_STORE,
+  DOSAGE_STORE,
+  DOSAGE_SNAPSHOT_STORE,
+] as const;
+
+function toBackupFertilizer(record: ReturnType<typeof toFertilizer>): CultiviumBackupEnvelope["fertilizers"][number] {
+  return record;
+}
+
+function toBackupWeek(week: Week): BackupWeekRecord {
+  return {
+    id: week.id,
+    nutritionProgramId: week.programId,
+    sortOrder: week.sortOrder,
+    label: week.label,
+  };
+}
+
+export class IndexedDbLocalBackupGateway {
+  constructor(
+    private readonly db: IDBDatabase,
+    private readonly referenceRegistry?: PersistedReferenceRegistry,
+  ) {}
+
+  async exportEnvelope(): Promise<CultiviumBackupEnvelope> {
+    const transaction = this.db.transaction([...BACKUP_STORES], "readonly");
+
+    try {
+      const nutrients = (await idbRequest(transaction.objectStore(NUTRIENT_STORE).getAll())).map((record) =>
+        toNutrient(record),
+      );
+      const fertilizers = (await idbRequest(transaction.objectStore(FERTILIZER_STORE).getAll())).map((record) =>
+        toBackupFertilizer(toFertilizer(record)),
+      );
+      const fertilizerCompositions = (
+        await idbRequest(transaction.objectStore(FERTILIZER_COMPOSITION_STORE).getAll())
+      ).map((record) => toFertilizerComposition(record));
+      const fertilizerPrices = await idbRequest(transaction.objectStore(FERTILIZER_PRICE_STORE).getAll());
+      const nutritionPrograms = await idbRequest(transaction.objectStore(NUTRITION_PROGRAM_STORE).getAll());
+      const weeks = (await idbRequest(transaction.objectStore(WEEK_STORE).getAll())).map((record) =>
+        toBackupWeek(record as Week),
+      );
+      const recipes = await idbRequest(transaction.objectStore(RECIPE_STORE).getAll());
+      const dosageRecords = (await idbRequest(transaction.objectStore(DOSAGE_STORE).getAll())) as Dosage[];
+      const dosageSnapshots = await idbRequest(transaction.objectStore(DOSAGE_SNAPSHOT_STORE).getAll());
+      await idbTransactionDone(transaction);
+
+      const weekById = new Map((weeks as BackupWeekRecord[]).map((week) => [week.id, week]));
+      const programById = new Map(
+        (nutritionPrograms as CultiviumBackupEnvelope["nutritionPrograms"]).map((program) => [program.id, program]),
+      );
+      const recipeToProgramId = new Map<string, string>();
+      for (const recipe of recipes as CultiviumBackupEnvelope["recipes"]) {
+        const week = weekById.get(recipe.weekId);
+        if (week !== undefined) {
+          recipeToProgramId.set(recipe.id, week.nutritionProgramId);
+        }
+      }
+
+      const dosages: BackupDosageRecord[] = dosageRecords.map((dosage) => {
+        const programId = recipeToProgramId.get(dosage.recipeId);
+        const program = programId === undefined ? undefined : programById.get(programId);
+        if (program === undefined) {
+          throw new Error(`Could not resolve nutrition program for dosage ${dosage.id}.`);
+        }
+        return {
+          ...dosage,
+          referenceVolume: program.referenceVolume,
+          referenceVolumeUnit: program.referenceVolumeUnit,
+        };
+      });
+
+      const envelope: CultiviumBackupEnvelope = {
+        nutrients,
+        fertilizers,
+        fertilizerCompositions,
+        fertilizerPrices,
+        nutritionPrograms,
+        weeks: weeks as BackupWeekRecord[],
+        recipes,
+        dosages,
+        dosageSnapshots,
+      };
+      assertPersistedEnvelopeIntegrity(envelope);
+      return envelope;
+    } catch (cause) {
+      transaction.abort();
+      throw wrapIndexedDbFailure("export local backup", cause);
+    }
+  }
+
+  async replaceEnvelope(envelope: CultiviumBackupEnvelope): Promise<void> {
+    assertPersistedEnvelopeIntegrity(envelope);
+    const transaction = this.db.transaction([...BACKUP_STORES], "readwrite");
+
+    try {
+      for (const storeName of BACKUP_STORES) {
+        await idbRequest(transaction.objectStore(storeName).clear());
+      }
+
+      for (const nutrient of envelope.nutrients) {
+        await idbRequest(transaction.objectStore(NUTRIENT_STORE).put(toPersistedNutrientRecord(nutrient)));
+      }
+
+      for (const fertilizer of envelope.fertilizers) {
+        const record = toPersistedFertilizerRecord(
+          toFertilizer({
+            ...fertilizer,
+            nameKey: normalizeFertilizerNameKey(fertilizer.name),
+          }),
+        );
+        await idbRequest(transaction.objectStore(FERTILIZER_STORE).put(record));
+      }
+
+      for (const composition of envelope.fertilizerCompositions) {
+        await idbRequest(
+          transaction
+            .objectStore(FERTILIZER_COMPOSITION_STORE)
+            .put(toPersistedFertilizerCompositionRecord(composition)),
+        );
+      }
+
+      for (const price of envelope.fertilizerPrices) {
+        await idbRequest(transaction.objectStore(FERTILIZER_PRICE_STORE).put(price));
+      }
+
+      for (const program of envelope.nutritionPrograms) {
+        await idbRequest(transaction.objectStore(NUTRITION_PROGRAM_STORE).put(program));
+      }
+
+      for (const week of envelope.weeks) {
+        const persistedWeek: Week = {
+          id: week.id,
+          programId: week.nutritionProgramId,
+          sortOrder: week.sortOrder,
+          label: week.label,
+        };
+        await idbRequest(transaction.objectStore(WEEK_STORE).put(persistedWeek));
+      }
+
+      for (const recipe of envelope.recipes) {
+        await idbRequest(transaction.objectStore(RECIPE_STORE).put(recipe));
+      }
+
+      for (const snapshot of envelope.dosageSnapshots) {
+        await idbRequest(transaction.objectStore(DOSAGE_SNAPSHOT_STORE).put(snapshot));
+      }
+
+      for (const dosage of envelope.dosages) {
+        const { referenceVolume: _referenceVolume, referenceVolumeUnit: _referenceVolumeUnit, ...persisted } =
+          dosage;
+        await idbRequest(transaction.objectStore(DOSAGE_STORE).put(persisted as Dosage));
+      }
+
+      await idbTransactionDone(transaction);
+    } catch (cause) {
+      transaction.abort();
+      throw wrapIndexedDbFailure("replace local backup", cause);
+    }
+
+    if (this.referenceRegistry !== undefined) {
+      await hydrateReferenceRegistryFromDatabase(this.db, this.referenceRegistry);
+    }
+  }
+
+  serializeEnvelope(envelope: CultiviumBackupEnvelope): string {
+    return JSON.stringify(envelope, null, 2);
+  }
+}
