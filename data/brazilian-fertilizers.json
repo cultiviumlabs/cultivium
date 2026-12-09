@@ -244,6 +244,22 @@
       "updatedAt": "2026-12-09T17:52:43.716Z"
     },
     {
+      "id": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "name": "OligoGreen",
+      "description": "Green Has",
+      "physicalState": "SOLID",
+      "physicalPropertiesStatus": "COMPLETE",
+      "packageQuantityValue": 1000,
+      "packageQuantityUnit": "G",
+      "netWeightGrams": 1000,
+      "waterSolubilityGramsPerLiterAt20C": 420,
+      "aqueousSolutionPhOnePercent": 6.5,
+      "aqueousSolutionConductivityMicrosiemensPerCm": 500,
+      "isArchived": false,
+      "createdAt": "2026-12-09T21:53:10.544Z",
+      "updatedAt": "2026-12-09T21:53:10.544Z"
+    },
+    {
       "id": "61b38677-7125-46cc-a908-28b5d90a403e",
       "name": "GeoQuel Magnésio 6 EDTA",
       "description": "Rigrantec",
@@ -338,6 +354,22 @@
       "updatedAt": "2026-12-09T20:26:04.908Z"
     },
     {
+      "id": "c4f4cbb7-1818-495d-bf80-b7642f7e91b1",
+      "name": "Kelamyth MP6 Ferro 6% EDDHA",
+      "description": "Green Has",
+      "physicalState": "SOLID",
+      "physicalPropertiesStatus": "COMPLETE",
+      "packageQuantityValue": 1000,
+      "packageQuantityUnit": "G",
+      "netWeightGrams": 1000,
+      "waterSolubilityGramsPerLiterAt20C": 60,
+      "aqueousSolutionPhOnePercent": 9,
+      "aqueousSolutionConductivityMicrosiemensPerCm": 550,
+      "isArchived": false,
+      "createdAt": "2026-12-09T22:01:03.455Z",
+      "updatedAt": "2026-12-09T22:01:03.455Z"
+    },
+    {
       "id": "f6121afe-0952-4623-a9a7-969e08fdd050",
       "name": "MAP purificado",
       "description": "Jaraguá",
@@ -352,6 +384,16 @@
     }
   ],
   "fertilizerCompositions": [
+    {
+      "id": "06a32dce-0e88-47a1-9840-7b26b65a3bd0",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "43b4f36f-3422-43eb-a8d2-5253033d724f",
+      "declaredValue": 0.5,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 0.5,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
     {
       "id": "0e0a30be-edee-48be-aeea-98668ff310f6",
       "fertilizerId": "52c8e57e-9561-47fb-a868-d87d7043796f",
@@ -400,6 +442,16 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "P2O5",
       "normalizedValue": 22.69397301771813,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "24b19c91-a396-44af-8410-fec9d5e5f4ea",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "f57c4667-006e-4002-87a5-58c5bf25e02c",
+      "declaredValue": 4,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "K2O",
+      "normalizedValue": 3.3205656291137626,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -603,6 +655,16 @@
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
+      "id": "6fdde068-16df-433c-b5d3-4a6d2f1af083",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "d22feff6-b3f6-4d69-a033-7321a142a670",
+      "declaredValue": 1.4,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 1.4,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
       "id": "6fe5209e-d5ce-4786-b113-c48fdbeed364",
       "fertilizerId": "63024c07-2bb3-4247-a32d-96438740e6e7",
       "nutrientId": "bbe4eaf5-4086-4df4-8a06-139dd39fd79d",
@@ -620,6 +682,26 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "K2O",
       "normalizedValue": 28.224807847466984,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "779fbe31-b588-4066-bc3d-0668d41e4500",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "08c53281-4363-4c82-ae15-9f56fe2f090b",
+      "declaredValue": 3,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 3,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "77e95d7e-009c-426a-8cbf-8ab8e8019363",
+      "fertilizerId": "c4f4cbb7-1818-495d-bf80-b7642f7e91b1",
+      "nutrientId": "f181e5a2-b61b-44f2-b0dd-f14ab56c8c40",
+      "declaredValue": 5.5,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 5.5,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -663,6 +745,26 @@
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
+      "id": "a700315a-a711-4545-8dc1-515b07fa5ce8",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "d86684e9-a413-42b6-9eb4-04b1ad6e70fd",
+      "declaredValue": 4,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 4,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "a76a056c-cfd1-46de-937b-06e0d8f0a5a6",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "b5e75c23-ba7d-48f7-84ff-f7a9469c58b3",
+      "declaredValue": 0.05,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 0.05,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
       "id": "a81deec4-729c-4d8b-a164-6f76fc446923",
       "fertilizerId": "3a2fc3af-c37c-4c6b-8873-62168f76642a",
       "nutrientId": "d7864a25-5b46-4e06-8c60-871d7eaf4f71",
@@ -680,6 +782,16 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "ELEMENTAL",
       "normalizedValue": 0.004,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "ad4be3d9-758e-446b-bda1-dd7e5d057747",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "619ba210-2092-40f2-a577-6a73631c127d",
+      "declaredValue": 1,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 1,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -753,6 +865,26 @@
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
+      "id": "d7a556b7-ead2-40ea-aa21-2919bc376e00",
+      "fertilizerId": "c4f4cbb7-1818-495d-bf80-b7642f7e91b1",
+      "nutrientId": "bbe4eaf5-4086-4df4-8a06-139dd39fd79d",
+      "declaredValue": 2,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "N",
+      "normalizedValue": 2,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "d841a82c-7d81-4a72-92d7-9692d4f6f4ee",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "f181e5a2-b61b-44f2-b0dd-f14ab56c8c40",
+      "declaredValue": 2,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 2,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
       "id": "dc71eef9-957e-4db9-bc50-d014ef3f825a",
       "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
       "nutrientId": "619ba210-2092-40f2-a577-6a73631c127d",
@@ -770,6 +902,16 @@
       "concentrationBase": "PERCENT_MASS_MASS",
       "chemicalForm": "ELEMENTAL",
       "normalizedValue": 0.1,
+      "normalizedBase": "PERCENT_MASS_MASS"
+    },
+    {
+      "id": "f4cf15fd-db84-4e70-b62a-4bd5d93a940c",
+      "fertilizerId": "5c958ddf-dd05-4b91-b897-e0f6d7081a25",
+      "nutrientId": "d7864a25-5b46-4e06-8c60-871d7eaf4f71",
+      "declaredValue": 3.2,
+      "concentrationBase": "PERCENT_MASS_MASS",
+      "chemicalForm": "ELEMENTAL",
+      "normalizedValue": 3.2,
       "normalizedBase": "PERCENT_MASS_MASS"
     },
     {
@@ -815,6 +957,17 @@
   ],
   "fertilizerPrices": [
     {
+      "id": "01320062-fe28-4c64-854e-cd083bf51615",
+      "fertilizerId": "672e2296-fb9d-4a9f-b3ba-eea07afef782",
+      "monetaryAmount": 43,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Ramos Hidroponicos",
+      "createdAt": "2026-12-09T22:03:04.396Z"
+    },
+    {
       "id": "188f055e-f361-4d15-b59b-76f4d56f5a43",
       "fertilizerId": "52c8e57e-9561-47fb-a868-d87d7043796f",
       "monetaryAmount": 99,
@@ -824,6 +977,61 @@
       "effectiveDate": "2026-12-09",
       "store": "Canteiro Hidroponia",
       "createdAt": "2026-12-09T19:58:31.970Z"
+    },
+    {
+      "id": "1c1c1b17-f1ce-408f-bf35-3d37ceffc738",
+      "fertilizerId": "8dbf3871-1aaa-45e7-834d-da23f0f0a907",
+      "monetaryAmount": 120,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Rigrantec",
+      "createdAt": "2026-12-09T22:06:11.271Z"
+    },
+    {
+      "id": "239dc03c-ca0a-4df0-a238-d17ec3db0467",
+      "fertilizerId": "04b27f13-493f-41c5-a414-5c261af22ed6",
+      "monetaryAmount": 264,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Rigrantec",
+      "createdAt": "2026-12-09T22:04:28.761Z"
+    },
+    {
+      "id": "46bf77d3-8e8e-4dec-8ee8-7b6aeab24f33",
+      "fertilizerId": "c4f4cbb7-1818-495d-bf80-b7642f7e91b1",
+      "monetaryAmount": 18,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Ramos Hidroponicos",
+      "createdAt": "2026-12-09T22:01:57.294Z"
+    },
+    {
+      "id": "659d01a2-9fdc-4165-ae88-0d9d9563530f",
+      "fertilizerId": "887e2013-475a-40f0-b4cd-527b6c3d5911",
+      "monetaryAmount": 162,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Rigrantec",
+      "createdAt": "2026-12-09T22:05:27.672Z"
+    },
+    {
+      "id": "704f5a9f-0741-4176-885d-c7c51473a99d",
+      "fertilizerId": "06284c1a-e0cf-4907-95e4-b5662b46a2d5",
+      "monetaryAmount": 88.5,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Ramos Hidroponicos",
+      "createdAt": "2026-12-09T22:02:35.761Z"
     },
     {
       "id": "9a4021cb-8bf9-4501-8c33-ca242f799bf9",
@@ -848,6 +1056,17 @@
       "createdAt": "2026-12-09T16:35:23.621Z"
     },
     {
+      "id": "a71535ea-50ff-4ee1-84f7-92a6bd7815dd",
+      "fertilizerId": "813c53be-f7bc-4634-aceb-4b83a54478b2",
+      "monetaryAmount": 177,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Rigrantec",
+      "createdAt": "2026-12-09T22:04:53.167Z"
+    },
+    {
       "id": "be3dcd8e-2277-4a1f-ba23-2e4309f1d370",
       "fertilizerId": "18073bc2-d367-4cb7-b7ae-cfd6082d4ef3",
       "monetaryAmount": 19,
@@ -868,6 +1087,28 @@
       "effectiveDate": "2026-12-09",
       "store": "Jaraguá",
       "createdAt": "2026-12-09T16:34:05.391Z"
+    },
+    {
+      "id": "d78908c5-db83-4fd0-a579-d587913f6b9b",
+      "fertilizerId": "61b38677-7125-46cc-a908-28b5d90a403e",
+      "monetaryAmount": 196,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Rigrantec",
+      "createdAt": "2026-12-09T22:05:48.761Z"
+    },
+    {
+      "id": "dc8ac15b-8b2a-49ff-ba4d-1d4f602eeeb1",
+      "fertilizerId": "63024c07-2bb3-4247-a32d-96438740e6e7",
+      "monetaryAmount": 128,
+      "currencyCode": "BRL",
+      "packageContent": 1,
+      "packageContentUnit": "KG",
+      "effectiveDate": "2026-12-09",
+      "store": "Rigrantec",
+      "createdAt": "2026-12-09T22:06:31.310Z"
     }
   ],
   "nutritionPrograms": [],
