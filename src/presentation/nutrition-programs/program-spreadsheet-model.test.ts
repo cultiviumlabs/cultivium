@@ -200,7 +200,7 @@ describe("buildProgramSpreadsheetModel", () => {
           ],
         },
       ],
-    } as NutritionProgramDetail;
+    } as unknown as NutritionProgramDetail;
 
     const model = buildProgramSpreadsheetModel(
       detail,
