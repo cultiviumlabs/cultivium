@@ -4,16 +4,16 @@ export const appTheme = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#2E7D32",
-      dark: "#1B5E20",
-      light: "#4CAF50",
+      main: "#1A3C22",
+      dark: "#112818",
+      light: "#2E5A38",
       contrastText: "#FFFFFF",
     },
     secondary: {
-      main: "#558B2F",
-      dark: "#33691E",
-      light: "#8BC34A",
-      contrastText: "#FFFFFF",
+      main: "#8BAB75",
+      dark: "#6F8A5C",
+      light: "#A8C094",
+      contrastText: "#1B1F1B",
     },
     background: {
       default: "#F4F6F4",
@@ -74,9 +74,9 @@ export const appTheme = createTheme({
           marginInline: 8,
           marginBlock: 2,
           "&.Mui-selected": {
-            backgroundColor: "rgba(46, 125, 50, 0.12)",
+            backgroundColor: "rgba(26, 60, 34, 0.12)",
             "&:hover": {
-              backgroundColor: "rgba(46, 125, 50, 0.18)",
+              backgroundColor: "rgba(26, 60, 34, 0.18)",
             },
           },
         },

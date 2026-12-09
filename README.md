@@ -1,11 +1,17 @@
-# Cultivium
+<p align="center">
+  <img src="public/brand/logo-hero.png" alt="Cultivium Labs" width="420" />
+</p>
 
-[![CI](https://github.com/cultiviumlabs/cultivium/actions/workflows/ci.yml/badge.svg)](https://github.com/cultiviumlabs/cultivium/actions/workflows/ci.yml)
-[![Deploy GitHub Pages](https://github.com/cultiviumlabs/cultivium/actions/workflows/deploy-github-pages.yml/badge.svg)](https://github.com/cultiviumlabs/cultivium/actions/workflows/deploy-github-pages.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
+<h1 align="center">Cultivium</h1>
+
+<p align="center">
+  <a href="https://github.com/cultiviumlabs/cultivium/actions/workflows/ci.yml"><img src="https://github.com/cultiviumlabs/cultivium/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/cultiviumlabs/cultivium/actions/workflows/deploy-github-pages.yml"><img src="https://github.com/cultiviumlabs/cultivium/actions/workflows/deploy-github-pages.yml/badge.svg" alt="Deploy GitHub Pages" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen" alt="Node" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-blue" alt="TypeScript" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61dafb" alt="React" /></a>
+</p>
 
 **Cultivium** is an open-source web application for planning plant nutrition: maintain a nutrient library, register fertilizers with composition and pricing, build multi-week nutrition programs, and estimate nutrient delivery and costs from captured dosage snapshots.
 

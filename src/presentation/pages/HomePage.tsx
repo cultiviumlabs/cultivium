@@ -10,13 +10,15 @@ import {
   Typography,
 } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
+import { BrandLogo } from "../brand/BrandLogo";
 
 export function HomePage() {
   return (
     <Stack spacing={3}>
       <Box>
+        <BrandLogo variant="hero" height={64} sx={{ mb: 2 }} />
         <Typography variant="h1" component="h1" gutterBottom>
-          Welcome to Cultivium
+          Welcome
         </Typography>
         <Typography variant="body1" color="text.secondary" maxWidth={640}>
           Plan plant nutrition with fertilizers, programs, and dosages. Use the menu to open each

@@ -11,10 +11,10 @@ import {
   ListItemIcon,
   ListItemText,
   Toolbar,
-  Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import { BrandLogo } from "../brand/BrandLogo";
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { useAppServices } from "../context/AppServicesContext";
@@ -37,10 +37,8 @@ export function AppShell({ children }: AppShellProps) {
 
   const drawer = (
     <Box component="nav" aria-label="Main navigation">
-      <Toolbar sx={{ px: 2 }}>
-        <Typography variant="h3" component="p" color="primary.main">
-          Cultivium
-        </Typography>
+      <Toolbar sx={{ px: 2, minHeight: { xs: 56, sm: 64 } }}>
+        <BrandLogo variant="full" height={40} linkToHome />
       </Toolbar>
       <Divider />
       <List sx={{ pt: 1 }}>
@@ -95,9 +93,9 @@ export function AppShell({ children }: AppShellProps) {
               <MenuIcon />
             </IconButton>
           )}
-          <Typography variant="h3" component="div" sx={{ flexGrow: 1 }}>
-            Cultivium
-          </Typography>
+          <Box sx={{ flexGrow: 1, display: { xs: "flex", md: "none" }, alignItems: "center" }}>
+            <BrandLogo variant="full" height={32} linkToHome />
+          </Box>
         </Toolbar>
       </AppBar>
 

@@ -14,6 +14,7 @@ import { bootstrapApp } from "../../composition/bootstrap-app";
 import type { AppServices } from "../../composition/app-services";
 import { AppServicesProvider } from "../context/AppServicesContext";
 import { AppRoutes } from "../routes/AppRoutes";
+import { BrandLogo } from "../brand/BrandLogo";
 import { getBootstrapErrorMessage } from "../errors/user-facing-messages";
 
 type BootstrapPhase =
@@ -65,6 +66,7 @@ export function AppBootstrap() {
         }}
       >
         <Stack spacing={2} alignItems="center" textAlign="center">
+          <BrandLogo variant="icon" height={48} />
           <CircularProgress aria-label="Loading local data" />
           <Typography variant="body1">Preparing local storage…</Typography>
         </Stack>
