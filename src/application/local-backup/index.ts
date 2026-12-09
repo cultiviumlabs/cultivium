@@ -3,4 +3,8 @@ export * from "./backup-errors";
 export * from "./backup-summary";
 export * from "./export-local-backup";
 export * from "./import-local-backup";
+export * from "./local-backup-ids";
+export * from "./merge-import-plan";
+export * from "./merge-import-summary";
+export * from "./prepare-merge-import-preview";
 export * from "./validate-backup-envelope";

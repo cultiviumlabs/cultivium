@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { BACKUP_COLLECTION_KEYS } from "../../../application/local-backup/backup-envelope";
+import { BACKUP_COLLECTION_KEYS, createEmptyBackupEnvelope } from "../../../application/local-backup/backup-envelope";
+import { buildMergeImportPlan } from "../../../application/local-backup/merge-import-plan";
 import { validateBackupEnvelopeFromText } from "../../../application/local-backup/validate-backup-envelope";
 import { buildDosageSnapshot } from "../../../domain/dosage-snapshots/build-dosage-snapshot";
 import { resolveDosageSnapshotDependencies } from "../../../domain/dosage-snapshots/dosage-snapshot";
@@ -108,6 +109,43 @@ describe("IndexedDbLocalBackupGateway", () => {
     const exported = await gateway.exportEnvelope();
     expect(exported.dosageSnapshots.some((snapshot) => snapshot.id === orphanSnapshot.id)).toBe(true);
     validateBackupEnvelopeFromText(gateway.serializeEnvelope(exported));
+  });
+
+  it("merges backup records without removing existing rows with the same collection ids", async () => {
+    const persistence = await initializeAppPersistence({ dbName, seedDependencies: domain });
+    const localFertilizer = createTestFertilizer({ name: "Local only" }, domain);
+    await persistence.fertilizerRepository.insert(localFertilizer);
+    const localProgram = createNutritionProgram({ name: "Local program" }, domain);
+    await persistence.nutritionProgramRepository.insert(localProgram);
+
+    const incomingFertilizer = createTestFertilizer({ name: "Incoming only" }, domain);
+    const incomingProgram = createNutritionProgram({ name: "Incoming program" }, domain);
+    const incomingEnvelope = {
+      ...createEmptyBackupEnvelope(),
+      fertilizers: [
+        {
+          ...incomingFertilizer,
+          name: incomingFertilizer.name,
+        },
+      ],
+      nutritionPrograms: [incomingProgram],
+    };
+
+    const gateway = new IndexedDbLocalBackupGateway(persistence.db, persistence.referenceRegistry);
+    const localEnvelope = await gateway.exportEnvelope();
+    const plan = buildMergeImportPlan(incomingEnvelope, localEnvelope);
+    expect(plan.fertilizers).toHaveLength(1);
+    expect(plan.nutritionPrograms).toHaveLength(1);
+    await gateway.mergeEnvelope(plan);
+
+    expect(await persistence.fertilizerRepository.findById(localFertilizer.id)).toBeDefined();
+    expect(await persistence.fertilizerRepository.findById(incomingFertilizer.id)).toBeDefined();
+    expect((await persistence.nutritionProgramRepository.findById(localProgram.id))?.name).toBe(
+      "Local program",
+    );
+    expect((await persistence.nutritionProgramRepository.findById(incomingProgram.id))?.name).toBe(
+      "Incoming program",
+    );
   });
 
   it("export JSON root exposes exactly the nine normative collections", async () => {

@@ -3,7 +3,22 @@ import type { CultiviumBackupEnvelope } from "./backup-envelope";
 import { LocalBackupApplicationErrorCode } from "./backup-errors";
 import type { LocalBackupGateway } from "./export-local-backup";
 import { summarizeBackupEnvelope, type BackupSummary } from "./backup-summary";
+import { buildMergeImportPlan } from "./merge-import-plan";
+import type { MergeImportSummary } from "./merge-import-summary";
+import { summarizeMergeImport } from "./merge-import-summary";
+import { collectLocalBackupIds } from "./local-backup-ids";
 import { validateBackupEnvelopeFromText } from "./validate-backup-envelope";
+
+export type ImportLocalBackupMode = "replace" | "merge";
+
+export type ImportLocalBackupOptions = {
+  readonly mode?: ImportLocalBackupMode;
+};
+
+export type ImportLocalBackupResult = {
+  readonly summary: BackupSummary;
+  readonly mergeSummary?: MergeImportSummary;
+};
 
 export type ValidateLocalBackupResult = {
   readonly envelope: CultiviumBackupEnvelope;
@@ -48,10 +63,21 @@ function importFailureMessage(cause: unknown): string {
 export async function importLocalBackupUseCase(
   envelope: CultiviumBackupEnvelope,
   gateway: LocalBackupGateway,
-): Promise<BackupSummary> {
+  options: ImportLocalBackupOptions = {},
+): Promise<ImportLocalBackupResult> {
+  const mode = options.mode ?? "replace";
   try {
-    await gateway.replaceEnvelope(envelope);
-    return summarizeBackupEnvelope(envelope);
+    if (mode === "replace") {
+      await gateway.replaceEnvelope(envelope);
+      return { summary: summarizeBackupEnvelope(envelope) };
+    }
+
+    const local = await gateway.exportEnvelope();
+    const plan = buildMergeImportPlan(envelope, local);
+    const mergeSummary = summarizeMergeImport(envelope, collectLocalBackupIds(local));
+    await gateway.mergeEnvelope(plan);
+    const summary = summarizeBackupEnvelope(await gateway.exportEnvelope());
+    return { summary, mergeSummary };
   } catch (cause) {
     if (cause instanceof ApplicationError) {
       throw cause;

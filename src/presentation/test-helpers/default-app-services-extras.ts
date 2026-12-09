@@ -82,6 +82,9 @@ export const emptyLocalBackupApi = {
   validateBackupText: () => {
     throw new Error("unused");
   },
+  prepareMergeImportPreview: async () => {
+    throw new Error("unused");
+  },
   importBackup: async () => {
     throw new Error("unused");
   },

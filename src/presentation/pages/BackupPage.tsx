@@ -13,6 +13,7 @@ import {
 import { useId, useRef, useState } from "react";
 import type { CultiviumBackupEnvelope } from "../../application/local-backup/backup-envelope";
 import type { BackupSummary } from "../../application/local-backup/backup-summary";
+import type { MergeImportSummary } from "../../application/local-backup/merge-import-summary";
 import { ApplicationError } from "../../application/shared/application-error";
 import { ConfirmActionDialog } from "../components/ConfirmActionDialog";
 import { useAppServices } from "../context/AppServicesContext";
@@ -30,6 +31,16 @@ function formatSummary(summary: BackupSummary): string {
     `Dosages: ${summary.dosages}`,
     `Dosage snapshots: ${summary.dosageSnapshots}`,
   ].join(" · ");
+}
+
+function formatMergeSummary(mergeSummary: MergeImportSummary): string {
+  const parts = [
+    `Nutrients +${mergeSummary.nutrients.toAdd} / skip ${mergeSummary.nutrients.skipped}`,
+    `Fertilizers +${mergeSummary.fertilizers.toAdd} / skip ${mergeSummary.fertilizers.skipped}`,
+    `Programs +${mergeSummary.nutritionPrograms.toAdd} / skip ${mergeSummary.nutritionPrograms.skipped}`,
+    `Dosages +${mergeSummary.dosages.toAdd} / skip ${mergeSummary.dosages.skipped}`,
+  ];
+  return `${parts.join(" · ")} (total new records: ${mergeSummary.totalToAdd})`;
 }
 
 function downloadJson(filename: string, json: string): void {
@@ -52,6 +63,7 @@ export function BackupPage() {
   const [isImporting, setIsImporting] = useState(false);
   const [pendingEnvelope, setPendingEnvelope] = useState<CultiviumBackupEnvelope | null>(null);
   const [pendingSummary, setPendingSummary] = useState<BackupSummary | null>(null);
+  const [pendingMergeSummary, setPendingMergeSummary] = useState<MergeImportSummary | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function handleExport() {
@@ -87,8 +99,10 @@ export function BackupPage() {
     try {
       const text = await file.text();
       const validated = services.localBackup.validateBackupText(text);
+      const preview = await services.localBackup.prepareMergeImportPreview(validated.envelope);
       setPendingEnvelope(validated.envelope);
-      setPendingSummary(validated.summary);
+      setPendingSummary(preview.fileSummary);
+      setPendingMergeSummary(preview.mergeSummary);
       setConfirmOpen(true);
     } catch (cause) {
       setErrorMessage(
@@ -104,18 +118,32 @@ export function BackupPage() {
     }
   }
 
-  async function handleConfirmImport() {
+  function clearPendingImport() {
+    setConfirmOpen(false);
+    setPendingEnvelope(null);
+    setPendingSummary(null);
+    setPendingMergeSummary(null);
+  }
+
+  async function runImport(mode: "replace" | "merge") {
     if (pendingEnvelope === null) {
       return;
     }
     setIsImporting(true);
     setErrorMessage(null);
     try {
-      const summary = await services.localBackup.importBackup(pendingEnvelope);
-      setStatusMessage(`Backup restored (${formatSummary(summary)}).`);
-      setConfirmOpen(false);
-      setPendingEnvelope(null);
-      setPendingSummary(null);
+      const result = await services.localBackup.importBackup(pendingEnvelope, { mode });
+      if (mode === "merge") {
+        const added = result.mergeSummary?.totalToAdd ?? 0;
+        setStatusMessage(
+          added === 0
+            ? "No new records were imported. Your local data is unchanged."
+            : `Imported ${added} new record(s). Local data (${formatSummary(result.summary)}).`,
+        );
+      } else {
+        setStatusMessage(`Backup restored (${formatSummary(result.summary)}).`);
+      }
+      clearPendingImport();
     } catch (cause) {
       setErrorMessage(
         cause instanceof ApplicationError
@@ -134,7 +162,8 @@ export function BackupPage() {
           Backup and restore
         </Typography>
         <Typography color="text.secondary" variant="body1" maxWidth={720}>
-          Export everything stored in this browser or replace it entirely from a JSON backup file.
+          Export everything stored in this browser, replace it entirely from a JSON backup, or import only
+          records that are not already saved locally (matched by id).
         </Typography>
       </Box>
 
@@ -188,8 +217,8 @@ export function BackupPage() {
                 Import
               </Typography>
               <Typography color="text.secondary" variant="body2">
-                Validated files still replace all local data after you confirm. Invalid files are
-                rejected without changing your current database.
+                Validated files can fully replace local data or add only new records by id. Invalid
+                files are rejected without changing your current database.
               </Typography>
               <input
                 ref={fileInputRef}
@@ -223,23 +252,24 @@ export function BackupPage() {
 
       <ConfirmActionDialog
         open={confirmOpen}
-        title="Replace local data?"
+        title="Import backup file?"
         description={
-          pendingSummary === null
-            ? "This will replace all local data."
-            : `This will fully replace your local database.\n\n${formatSummary(pendingSummary)}\n\nThis cannot be merged or undone from the app.`
+          pendingSummary === null || pendingMergeSummary === null
+            ? "Choose how to import this file."
+            : `File contents:\n${formatSummary(pendingSummary)}\n\nImport new records only (existing ids are kept):\n${formatMergeSummary(pendingMergeSummary)}\n\nReplace local data discards everything currently stored in this browser.`
         }
         confirmLabel="Replace local data"
         confirmColor="error"
+        secondaryConfirmLabel="Import new records only"
+        secondaryConfirmColor="primary"
         isConfirming={isImporting}
-        onConfirm={() => void handleConfirmImport()}
+        onSecondaryConfirm={() => void runImport("merge")}
+        onConfirm={() => void runImport("replace")}
         onCancel={() => {
           if (isImporting) {
             return;
           }
-          setConfirmOpen(false);
-          setPendingEnvelope(null);
-          setPendingSummary(null);
+          clearPendingImport();
         }}
       />
     </Stack>
