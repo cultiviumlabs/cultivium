@@ -1,4 +1,5 @@
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import {
   Alert,
   Box,
@@ -8,6 +9,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   Paper,
   Stack,
   Table,
@@ -17,12 +19,14 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { NutritionProgram } from "../../domain/nutrition-programs/nutrition-program";
+import { ConfirmActionDialog } from "../components/ConfirmActionDialog";
 import { useAppServices } from "../context/AppServicesContext";
 import { getUserFacingErrorMessage } from "../errors/user-facing-messages";
 import {
@@ -41,6 +45,9 @@ export function NutritionProgramsPage() {
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<NutritionProgram | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const loadPrograms = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
@@ -86,6 +93,23 @@ export function NutritionProgramsPage() {
     }
     return null;
   })();
+
+  async function handleConfirmDelete() {
+    if (pendingDelete === null) {
+      return;
+    }
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await nutritionPrograms.delete(pendingDelete.id);
+      setPendingDelete(null);
+      await loadPrograms();
+    } catch (error) {
+      setDeleteError(getUserFacingErrorMessage(error));
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -137,6 +161,7 @@ export function NutritionProgramsPage() {
       {migrationAlert}
 
       {errorMessage !== null && <Alert severity="error">{errorMessage}</Alert>}
+      {deleteError !== null && <Alert severity="error">{deleteError}</Alert>}
 
       {isLoading ? (
         <Box display="flex" justifyContent="center" py={6}>
@@ -162,6 +187,9 @@ export function NutritionProgramsPage() {
               <TableRow>
                 <TableCell scope="col">Name</TableCell>
                 <TableCell scope="col">Description</TableCell>
+                <TableCell scope="col" align="right">
+                  Actions
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -177,12 +205,48 @@ export function NutritionProgramsPage() {
                     </Button>
                   </TableCell>
                   <TableCell>{program.description ?? "—"}</TableCell>
+                  <TableCell align="right">
+                    <Tooltip title="Delete program">
+                      <span>
+                        <IconButton
+                          aria-label={`Delete ${program.name}`}
+                          size="small"
+                          color="error"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setPendingDelete(program);
+                          }}
+                        >
+                          <DeleteOutlineIcon fontSize="small" />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      {pendingDelete !== null ? (
+        <ConfirmActionDialog
+          open
+          title="Delete program"
+          description={`Permanently delete "${pendingDelete.name}"? All weeks, recipes, and dosages in this program will be removed. This cannot be undone.`}
+          confirmLabel="Delete"
+          confirmColor="error"
+          isConfirming={isDeleting}
+          onCancel={() => {
+            if (!isDeleting) {
+              setPendingDelete(null);
+            }
+          }}
+          onConfirm={() => {
+            void handleConfirmDelete();
+          }}
+        />
+      ) : null}
 
       <Dialog open={createOpen} onClose={() => !isSaving && setCreateOpen(false)} fullWidth maxWidth="sm">
         <form onSubmit={handleCreate}>

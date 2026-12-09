@@ -37,6 +37,9 @@ export const emptyNutritionProgramsApi = {
   updateFertilizerDisplayOrder: async () => {
     throw new Error("unused");
   },
+  delete: async () => {
+    throw new Error("unused");
+  },
 };
 
 export const emptyFertilizerPricesApi: FertilizerPriceAppApi = {
