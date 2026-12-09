@@ -42,6 +42,8 @@ export type FormulationSuccess = {
   readonly path: FormulationWeekPath;
   readonly doses: readonly FormulationDose[];
   readonly fittedMgByNutrientId: ReadonlyMap<string, number>;
+  /** Reference targets with no positive contribution from any candidate (fitted 0 mg). */
+  readonly unsuppliedTargetNutrientIds: readonly string[];
   readonly residualSumOfSquares: number;
 };
 

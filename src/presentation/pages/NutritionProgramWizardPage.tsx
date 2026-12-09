@@ -1,4 +1,5 @@
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import {
   Alert,
@@ -167,6 +168,15 @@ export function NutritionProgramWizardPage() {
       ? buildWizardNutrientComparisonRows(previewWeek, wizardVolumeLiters)
       : [];
 
+  const unsuppliedNutrientLabels = useMemo(() => {
+    if (previewWeek?.result.kind !== "success") {
+      return [];
+    }
+    return previewWeek.result.unsuppliedTargetNutrientIds.map(
+      (id) => nutrientLabelById.get(id) ?? id,
+    );
+  }, [previewWeek, nutrientLabelById]);
+
   const handleCalculate = async () => {
     if (selectedProgram === null) {
       setPageError("Select a reference program.");
@@ -289,6 +299,7 @@ export function NutritionProgramWizardPage() {
                 gap: 1.5,
                 overflowX: "auto",
                 alignItems: "flex-start",
+                pt: 1.5,
                 pb: 0.5,
               }}
             >
@@ -443,6 +454,13 @@ export function NutritionProgramWizardPage() {
                     : "NNLS optimization"}
                 </Alert>
 
+                {unsuppliedNutrientLabels.length > 0 && (
+                  <Alert severity="warning">
+                    Selected fertilizers cannot supply these reference targets at 0 mg calculated:{" "}
+                    {unsuppliedNutrientLabels.join(", ")}
+                  </Alert>
+                )}
+
                 <TableContainer>
                   <Table size="small">
                     <TableHead>
@@ -470,6 +488,14 @@ export function NutritionProgramWizardPage() {
                             {formatNutrientAmountMgPerLiter(row.mgPerLiter)}
                           </TableCell>
                           <TableCell>
+                            {row.isUnsupplied && (
+                              <Stack direction="row" spacing={0.5} alignItems="center">
+                                <RemoveCircleOutlineIcon fontSize="small" aria-hidden />
+                                <Typography variant="caption">
+                                  Not supplied by selected fertilizers
+                                </Typography>
+                              </Stack>
+                            )}
                             {row.isExtra && (
                               <Stack direction="row" spacing={0.5} alignItems="center">
                                 <ScienceOutlinedIcon fontSize="small" aria-hidden />

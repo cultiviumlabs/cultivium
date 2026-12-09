@@ -266,7 +266,7 @@ describe("nutrition-formulation", () => {
     expect(applyZeroDoseThreshold(0.002, 0.001)).toBeCloseTo(0.002, 5);
   });
 
-  it("blocks when a target nutrient is unavailable from all candidates", () => {
+  it("succeeds with zero-supply target when no candidate contributes that nutrient", () => {
     const fert = createTestFertilizer({ name: "N only" }, domain);
     const compositions = [
       createFertilizerComposition(
@@ -285,9 +285,39 @@ describe("nutrition-formulation", () => {
     const problem: FormulationProblem = {
       wizardVolumeLiters: 100,
       referenceVolumeLiters: 100,
-      scaledTargetMgByNutrientId: new Map([[NUTRIENT_P, 100]]),
+      scaledTargetMgByNutrientId: new Map([
+        [NUTRIENT_N, 100],
+        [NUTRIENT_P, 100],
+      ]),
       referenceDoseByFertilizerId: new Map(),
       candidateFertilizerIds: [fert.id],
+      candidates: [column],
+      algorithmId: "nnls",
+      algorithmParameters: {},
+    };
+    const result = solveWeekFormulation(problem);
+    expect(result.kind).toBe("success");
+    if (result.kind !== "success") {
+      return;
+    }
+    expect(result.unsuppliedTargetNutrientIds).toEqual([NUTRIENT_P]);
+    expect(result.fittedMgByNutrientId.get(NUTRIENT_P)).toBe(0);
+    expect(result.fittedMgByNutrientId.get(NUTRIENT_N)).toBeCloseTo(100, 2);
+  });
+
+  it("blocks when a target nutrient is delivery-unavailable on every candidate", () => {
+    const column = {
+      fertilizerId: "fert-1",
+      quantityUnit: "G" as const,
+      unitColumnMgByNutrientId: new Map<string, number>(),
+      unavailableNutrientIds: new Set([NUTRIENT_P]),
+    };
+    const problem: FormulationProblem = {
+      wizardVolumeLiters: 100,
+      referenceVolumeLiters: 100,
+      scaledTargetMgByNutrientId: new Map([[NUTRIENT_P, 100]]),
+      referenceDoseByFertilizerId: new Map(),
+      candidateFertilizerIds: [column.fertilizerId],
       candidates: [column],
       algorithmId: "nnls",
       algorithmParameters: {},

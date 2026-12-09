@@ -24,5 +24,9 @@ export { detectFormulationPath, setsEqual } from "./path-detection";
 export { scaleNutrientTargetsToWizardVolume } from "./scale-targets";
 export { aggregateReferencePositiveDoses } from "./reference-doses";
 export { solveWeekFormulation } from "./solve-week-formulation";
-export { findUnavailableTargetNutrients } from "./unavailable-targets";
+export {
+  classifyFormulationTargets,
+  findDeliveryUnavailableTargetNutrients,
+  findUnavailableTargetNutrients,
+} from "./unavailable-targets";
 export { nnlsLawsonHanson } from "./nnls-lawson-hanson";

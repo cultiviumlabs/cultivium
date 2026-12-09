@@ -40,7 +40,14 @@ describe("NutritionProgramWizardPage", () => {
           weekLabel: "Week 1",
           sortOrder: 1,
           scaledTargetMgByNutrientId: {},
-          result: { kind: "success" as const, path: "identity" as const, doses: [], fittedMgByNutrientId: new Map(), residualSumOfSquares: 0 },
+          result: {
+            kind: "success" as const,
+            path: "identity" as const,
+            doses: [],
+            fittedMgByNutrientId: new Map(),
+            unsuppliedTargetNutrientIds: [],
+            residualSumOfSquares: 0,
+          },
         },
       ],
     }));
@@ -106,5 +113,4 @@ describe("NutritionProgramWizardPage", () => {
       true,
     );
   });
-
 });

@@ -6,14 +6,14 @@ import {
 } from "./algorithm-registry";
 import { detectFormulationPath } from "./path-detection";
 import { computeIdentityDoses } from "./identity-scaling";
-import { findUnavailableTargetNutrients } from "./unavailable-targets";
+import { classifyFormulationTargets } from "./unavailable-targets";
 import {
   buildDenseMatrixFromColumns,
   nnlsLawsonHanson,
   residualSumOfSquaresFromSolution,
 } from "./nnls-lawson-hanson";
 import { replayFittedNutrients } from "./replay-fitted-nutrients";
-import type { FormulationCandidateColumn, FormulationDose, FormulationProblem, FormulationResult } from "./types";
+import type { FormulationCandidateColumn, FormulationDose, FormulationProblem, FormulationResult, FormulationSuccess } from "./types";
 
 function orderCandidates(
   problem: FormulationProblem,
@@ -46,6 +46,33 @@ function dosesFromVector(
   return doses;
 }
 
+function fittedWithUnsuppliedTargets(
+  fittedMgByNutrientId: Map<string, number>,
+  unsuppliedTargetNutrientIds: readonly string[],
+): Map<string, number> {
+  const fitted = new Map(fittedMgByNutrientId);
+  for (const nutrientId of unsuppliedTargetNutrientIds) {
+    if (!fitted.has(nutrientId)) {
+      fitted.set(nutrientId, 0);
+    }
+  }
+  return fitted;
+}
+
+function formulationSuccess(
+  partial: Omit<FormulationSuccess, "fittedMgByNutrientId"> & {
+    fittedMgByNutrientId: Map<string, number>;
+  },
+): FormulationSuccess {
+  return {
+    ...partial,
+    fittedMgByNutrientId: fittedWithUnsuppliedTargets(
+      partial.fittedMgByNutrientId,
+      partial.unsuppliedTargetNutrientIds,
+    ),
+  };
+}
+
 export function solveWeekFormulation(problem: FormulationProblem): FormulationResult {
   const algorithm = getFormulationAlgorithm(problem.algorithmId);
   if (algorithm === undefined) {
@@ -69,15 +96,18 @@ export function solveWeekFormulation(problem: FormulationProblem): FormulationRe
   }
 
   const targetNutrientIds = [...problem.scaledTargetMgByNutrientId.keys()];
-  const unavailableBeforeSolve = findUnavailableTargetNutrients(targetNutrientIds, candidates);
-  if (unavailableBeforeSolve.length > 0) {
+  const classification = classifyFormulationTargets(targetNutrientIds, candidates);
+  const { deliveryUnavailableNutrientIds, unsuppliedTargetNutrientIds, suppliedTargetNutrientIds } =
+    classification;
+
+  if (deliveryUnavailableNutrientIds.length > 0) {
     return {
       kind: "blocked",
-      unavailableNutrientIds: unavailableBeforeSolve,
+      unavailableNutrientIds: deliveryUnavailableNutrientIds,
       message:
-        unavailableBeforeSolve.length === 1
-          ? "Target nutrient cannot be supplied by any selected candidate."
-          : "Some target nutrients cannot be supplied by any selected candidate.",
+        deliveryUnavailableNutrientIds.length === 1
+          ? "Target nutrient cannot be computed from selected candidates."
+          : "Some target nutrients cannot be computed from selected candidates.",
     };
   }
 
@@ -91,28 +121,42 @@ export function solveWeekFormulation(problem: FormulationProblem): FormulationRe
   if (path === "identity") {
     const doses = computeIdentityDoses(problem, candidates, zeroDoseThreshold);
     const fittedMgByNutrientId = replayFittedNutrients(candidates, doses);
-    return {
+    return formulationSuccess({
       kind: "success",
       path,
       doses,
       fittedMgByNutrientId,
+      unsuppliedTargetNutrientIds,
       residualSumOfSquares: 0,
-    };
+    });
   }
 
-  const nutrientIds = targetNutrientIds;
-  const A = buildDenseMatrixFromColumns(nutrientIds, candidates);
-  const b = nutrientIds.map((id) => problem.scaledTargetMgByNutrientId.get(id) ?? 0);
+  if (suppliedTargetNutrientIds.length === 0) {
+    return formulationSuccess({
+      kind: "success",
+      path,
+      doses: [],
+      fittedMgByNutrientId: new Map(),
+      unsuppliedTargetNutrientIds,
+      residualSumOfSquares: 0,
+    });
+  }
+
+  const A = buildDenseMatrixFromColumns(suppliedTargetNutrientIds, candidates);
+  const b = suppliedTargetNutrientIds.map(
+    (id) => problem.scaledTargetMgByNutrientId.get(id) ?? 0,
+  );
   const x = nnlsLawsonHanson(A, b);
   const doses = dosesFromVector(candidates, x, zeroDoseThreshold);
   const fittedMgByNutrientId = replayFittedNutrients(candidates, doses);
   const rss = residualSumOfSquaresFromSolution(A, b, x);
 
-  return {
+  return formulationSuccess({
     kind: "success",
     path,
     doses,
     fittedMgByNutrientId,
+    unsuppliedTargetNutrientIds,
     residualSumOfSquares: rss,
-  };
+  });
 }
