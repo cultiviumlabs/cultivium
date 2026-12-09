@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { buildDosageSnapshot } from "../../domain/dosage-snapshots/build-dosage-snapshot";
+import { createFertilizerComposition } from "../../domain/fertilizer-compositions/fertilizer-composition";
 import { createTestFertilizer } from "../../domain/fertilizers/fertilizer-test-fixtures";
+import { createDosage } from "../../domain/nutrition-programs/dosage";
 import { createNutritionProgram } from "../../domain/nutrition-programs/nutrition-program";
+import type { Fertilizer } from "../../domain/fertilizers/fertilizer";
 import {
   buildProgramSpreadsheetModel,
   parseDosageSeriesPaste,
@@ -152,55 +156,64 @@ describe("buildProgramSpreadsheetModel", () => {
       { name: "Spring", fertilizerDisplayOrderIds: [fertB.id, fertA.id] },
       domain,
     );
+    const weekId = "00000000-0000-4000-8000-000000000091";
+    const recipeId = "00000000-0000-4000-8000-000000000092";
+
+    function dosageForWeek(
+      fertilizer: Fertilizer,
+      quantity: number,
+      sortOrder: number,
+    ): NutritionProgramDetail["weeks"][number]["dosages"][number] {
+      const composition = createFertilizerComposition(
+        {
+          fertilizerId: fertilizer.id,
+          nutrientId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          nutrientSymbol: "N",
+          declaredValue: 10,
+          concentrationBase: "PERCENT_MASS_MASS",
+          chemicalForm: "N",
+        },
+        domain,
+      );
+      const snapshot = buildDosageSnapshot(
+        {
+          fertilizer,
+          compositions: [composition],
+          snapshotOrigin: "USER_REVISION",
+          quantity,
+          quantityUnit: "G",
+          referenceVolume: program.referenceVolume,
+          referenceVolumeUnit: "L",
+        },
+        domain,
+      );
+      const dosage = createDosage(
+        {
+          recipeId,
+          fertilizerId: fertilizer.id,
+          activeSnapshotId: snapshot.id,
+          quantity,
+          quantityUnit: "G",
+          sortOrder,
+        },
+        domain,
+      );
+      return { dosage, snapshot };
+    }
+
     const detail: NutritionProgramDetail = {
       program,
       weeks: [
         {
-          week: { id: "w1", programId: program.id, label: "Week 1", sortOrder: 1 },
-          recipe: { id: "r1", weekId: "w1", nutrientDeliveries: [] },
+          week: { id: weekId, programId: program.id, label: "Week 1", sortOrder: 1 },
+          recipe: { id: recipeId, weekId, nutrientDeliveries: [] },
           dosages: [
-            {
-              dosage: {
-                id: "d1",
-                recipeId: "r1",
-                fertilizerId: fertA.id,
-                activeSnapshotId: "00000000-0000-4000-8000-000000000002",
-                quantity: 1,
-                quantityUnit: "G",
-                sortOrder: 1,
-              },
-              snapshot: {
-                fertilizerName: fertA.name,
-                physicalState: "SOLID",
-                packageQuantityValue: 1000,
-                packageQuantityUnit: "G",
-                netWeightGrams: 1000,
-                compositionEntries: [],
-              },
-            },
-            {
-              dosage: {
-                id: "d2",
-                recipeId: "r1",
-                fertilizerId: fertB.id,
-                activeSnapshotId: "00000000-0000-4000-8000-000000000003",
-                quantity: 2,
-                quantityUnit: "G",
-                sortOrder: 2,
-              },
-              snapshot: {
-                fertilizerName: fertB.name,
-                physicalState: "SOLID",
-                packageQuantityValue: 1000,
-                packageQuantityUnit: "G",
-                netWeightGrams: 1000,
-                compositionEntries: [],
-              },
-            },
+            dosageForWeek(fertA, 1, 1),
+            dosageForWeek(fertB, 2, 2),
           ],
         },
       ],
-    } as unknown as NutritionProgramDetail;
+    };
 
     const model = buildProgramSpreadsheetModel(
       detail,
