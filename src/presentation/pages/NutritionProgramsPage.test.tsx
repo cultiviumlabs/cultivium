@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ThemeProvider } from "@mui/material/styles";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import type { NutritionProgramAppApi } from "../../composition/create-nutrition-program-api";
 import type { NutritionProgram } from "../../domain/nutrition-programs/nutrition-program";
 import { AppServicesProvider } from "../context/AppServicesContext";
 import { appTheme } from "../theme/app-theme";
@@ -16,7 +17,6 @@ import { NutritionProgramsPage } from "./NutritionProgramsPage";
 const sampleProgram = (id: string, name: string): NutritionProgram => ({
   id,
   name,
-  description: null,
   referenceVolume: 100,
   referenceVolumeUnit: "L",
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -24,11 +24,12 @@ const sampleProgram = (id: string, name: string): NutritionProgram => ({
 });
 
 function renderPage(
-  programs: readonly NutritionProgram[],
-  deleteImpl?: ReturnType<typeof vi.fn>,
+  programs: NutritionProgram[],
+  deleteImpl?: NutritionProgramAppApi["delete"],
 ) {
-  const list = vi.fn(async () => programs);
-  const deleteProgram = deleteImpl ?? vi.fn(async () => undefined);
+  const list: NutritionProgramAppApi["list"] = vi.fn(async () => [...programs]);
+  const deleteProgram: NutritionProgramAppApi["delete"] =
+    deleteImpl ?? vi.fn(async () => undefined);
   render(
     <ThemeProvider theme={appTheme}>
       <MemoryRouter>
@@ -73,8 +74,8 @@ describe("NutritionProgramsPage", () => {
     const keep = sampleProgram("id-keep", "Keep me");
     const remove = sampleProgram("id-remove", "Remove me");
     let currentPrograms: NutritionProgram[] = [keep, remove];
-    const list = vi.fn(async () => currentPrograms);
-    const deleteProgram = vi.fn(async (id: string) => {
+    const list: NutritionProgramAppApi["list"] = vi.fn(async () => [...currentPrograms]);
+    const deleteProgram: NutritionProgramAppApi["delete"] = vi.fn(async (id: string) => {
       currentPrograms = currentPrograms.filter((program) => program.id !== id);
     });
 
