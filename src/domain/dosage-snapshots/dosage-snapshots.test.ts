@@ -114,6 +114,49 @@ describe("buildDosageSnapshot", () => {
     expect(snapshot.applicationCapture.unitPriceCurrencyCode).toBe("BRL");
   });
 
+  it("marks price absent when vigente price cannot be converted to the dosage unit", () => {
+    const fertilizer = createTestFertilizer({ name: "Granular" }, domain);
+    const composition = createFertilizerComposition(
+      {
+        fertilizerId: fertilizer.id,
+        nutrientId: "11111111-1111-4111-8111-111111111111",
+        nutrientSymbol: "N",
+        declaredValue: 10,
+        concentrationBase: "PERCENT_MASS_MASS",
+        chemicalForm: "N",
+      },
+      domain,
+    );
+    const price = createFertilizerPrice(
+      {
+        fertilizerId: fertilizer.id,
+        monetaryAmount: 50,
+        currencyCode: "BRL",
+        packageContent: 1,
+        packageContentUnit: "L",
+        effectiveDate: "2026-12-07",
+      },
+      domain,
+    );
+
+    const snapshot = buildDosageSnapshot(
+      {
+        fertilizer,
+        compositions: [composition],
+        snapshotOrigin: "USER_CREATION",
+        quantity: 0,
+        quantityUnit: "G",
+        referenceVolume: 100,
+        referenceVolumeUnit: "L",
+        vigentePrice: price,
+      },
+      domain,
+    );
+
+    expect(snapshot.priceCapture.status).toBe("ABSENT");
+    expect(snapshot.applicationCapture.unitPriceAmount).toBeUndefined();
+  });
+
   it("marks price absent when no vigente price", () => {
     const fertilizer = createTestFertilizer({ name: "Water soluble" }, domain);
     const composition = createFertilizerComposition(

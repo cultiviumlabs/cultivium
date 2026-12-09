@@ -1,4 +1,4 @@
-import { Alert, Box, Divider, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Paper, Stack, Typography } from "@mui/material";
 import {
   formatNutrientAmountMg,
   formatNutrientAmountMgPerLiter,
@@ -22,6 +22,12 @@ const gridRowSx = {
   alignItems: "baseline",
 } as const;
 
+const summaryCardSx = {
+  p: 2,
+  flex: 1,
+  minWidth: 0,
+} as const;
+
 export function WeekNutrientSummaryPanel({
   weekLabel,
   lines,
@@ -29,17 +35,45 @@ export function WeekNutrientSummaryPanel({
   batchTotalsAvailable,
   costSummary,
 }: WeekNutrientSummaryPanelProps) {
+  return (
+    <Stack
+      direction={{ xs: "column", md: "row" }}
+      spacing={2}
+      alignItems="stretch"
+      sx={{ width: "100%" }}
+      aria-live="polite"
+    >
+      <WeekNutrientCompositionCard
+        weekLabel={weekLabel}
+        lines={lines}
+        referenceVolumeLiters={referenceVolumeLiters}
+        batchTotalsAvailable={batchTotalsAvailable}
+      />
+      <WeekCostSummaryCard weekLabel={weekLabel} costSummary={costSummary} />
+    </Stack>
+  );
+}
+
+type WeekNutrientCompositionCardProps = {
+  readonly weekLabel: string;
+  readonly lines: readonly WeekNutrientSummaryLine[];
+  readonly referenceVolumeLiters: number | null;
+  readonly batchTotalsAvailable: boolean;
+};
+
+function WeekNutrientCompositionCard({
+  weekLabel,
+  lines,
+  referenceVolumeLiters,
+  batchTotalsAvailable,
+}: WeekNutrientCompositionCardProps) {
   const totalColumnLabel =
     batchTotalsAvailable && referenceVolumeLiters !== null
       ? `Total (${formatDisplayVolumeLiters(referenceVolumeLiters)} L batch)`
       : "Total in batch";
 
   return (
-    <Paper
-      variant="outlined"
-      sx={{ p: 2, width: { lg: 300 }, flexShrink: 0 }}
-      aria-live="polite"
-    >
+    <Paper variant="outlined" sx={summaryCardSx}>
       <Typography variant="subtitle2" component="h2" gutterBottom>
         Week nutrients — {weekLabel}
       </Typography>
@@ -52,7 +86,7 @@ export function WeekNutrientSummaryPanel({
         </Typography>
       ) : null}
       {lines.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: costSummary.status === "empty" ? 0 : 1 }}>
+        <Typography variant="body2" color="text.secondary">
           Add fertilizers with composition to see nutrient totals.
         </Typography>
       ) : (
@@ -106,17 +140,36 @@ export function WeekNutrientSummaryPanel({
           </Stack>
         </Stack>
       )}
-      {costSummary.status !== "empty" ? (
-        <Stack spacing={1} sx={{ mt: lines.length === 0 ? 0 : 1 }}>
-          <Divider />
-          <Typography variant="body2" sx={gridRowSx}>
-            <span>Cost</span>
-            <Box component="span" sx={{ textAlign: "right" }}>
-              —
+    </Paper>
+  );
+}
+
+type WeekCostSummaryCardProps = {
+  readonly weekLabel: string;
+  readonly costSummary: WeekDosageCostSummary;
+};
+
+function WeekCostSummaryCard({ weekLabel, costSummary }: WeekCostSummaryCardProps) {
+  return (
+    <Paper variant="outlined" sx={summaryCardSx}>
+      <Typography variant="subtitle2" component="h2" gutterBottom>
+        Week cost — {weekLabel}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+        Estimated total from unit prices captured on dosage snapshots or from current catalog prices.
+      </Typography>
+      {costSummary.status === "empty" ? (
+        <Typography variant="body2" color="text.secondary">
+          Add dosages in this week to estimate cost.
+        </Typography>
+      ) : (
+        <Stack spacing={1}>
+          <Typography variant="body2">
+            <Box component="span" sx={{ fontWeight: 500 }}>
+              Week total
             </Box>
-            <Box component="span" sx={{ textAlign: "right" }}>
-              {costSummary.totalDisplay}
-            </Box>
+            {" — "}
+            {costSummary.totalDisplay}
           </Typography>
           {costSummary.warningMessage !== null ? (
             <Alert severity="warning" role="status" sx={{ py: 0.25 }}>
@@ -124,7 +177,7 @@ export function WeekNutrientSummaryPanel({
             </Alert>
           ) : null}
         </Stack>
-      ) : null}
+      )}
     </Paper>
   );
 }

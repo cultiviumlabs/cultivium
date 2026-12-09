@@ -185,6 +185,29 @@ describe("wizard formulation use cases", () => {
     expect(createdDetail.weeks[0]?.week.label).toBe("Week 1");
   });
 
+  it("copies reference fertilizer display order into wizard-created program", async () => {
+    const context = buildContext();
+    const { program, fertA, fertB } = await buildReferenceProgram(context);
+    await context.programRepository.replace({
+      ...program,
+      fertilizerDisplayOrderIds: [fertB.id, fertA.id],
+    });
+    const api = createNutritionFormulationAppApi(context);
+    const run = await api.runFormulation({
+      referenceProgramId: program.id,
+      wizardVolumeLiters: 3,
+      candidateFertilizerIds: [fertA.id, fertB.id],
+      algorithmId: "nnls",
+      algorithmParameters: {},
+    });
+    const created = await api.createProgramFromWizard({
+      name: "Wizard fertilizer order",
+      formulationRun: run,
+      algorithmParameters: {},
+    });
+    expect(created.fertilizerDisplayOrderIds).toEqual([fertB.id, fertA.id]);
+  });
+
   it("uses nnls when an extra candidate is selected", async () => {
     const context = buildContext();
     const { program, fertA, fertB, fertC } = await buildReferenceProgram(context);

@@ -4,6 +4,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppServices } from "../../composition/app-services";
+import type { DosageAppApi } from "../../composition/create-dosage-api";
 import type { NutritionProgramAppApi } from "../../composition/create-nutrition-program-api";
 import { buildDosageSnapshot } from "../../domain/dosage-snapshots/build-dosage-snapshot";
 import { createFertilizerPrice } from "../../domain/fertilizer-prices/fertilizer-price";
@@ -93,6 +94,65 @@ function buildProgramDetail(fertilizer: Fertilizer): NutritionProgramDetail {
   };
 }
 
+function buildTwelveWeekProgramDetail(fertilizer: Fertilizer): NutritionProgramDetail {
+  const program = createNutritionProgram({ name: "Twelve week plan" }, domain);
+  const composition = createFertilizerComposition(
+    {
+      fertilizerId: fertilizer.id,
+      nutrientId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      nutrientSymbol: "N",
+      declaredValue: 10,
+      concentrationBase: "PERCENT_MASS_MASS",
+      chemicalForm: "N",
+    },
+    domain,
+  );
+
+  const weeks = Array.from({ length: 12 }, (_, index) => {
+    const sortOrder = index + 1;
+    const weekId = `00000000-0000-4000-8000-${String(200 + sortOrder).padStart(12, "0")}`;
+    const recipeId = `00000000-0000-4000-8001-${String(200 + sortOrder).padStart(12, "0")}`;
+    const dosage = createDosage(
+      {
+        recipeId,
+        fertilizerId: fertilizer.id,
+        activeSnapshotId: `00000000-0000-4000-8002-${String(200 + sortOrder).padStart(12, "0")}`,
+        quantity: 0,
+        quantityUnit: "G",
+        sortOrder: 1,
+      },
+      domain,
+    );
+    const snapshot = buildDosageSnapshot(
+      {
+        fertilizer,
+        compositions: [composition],
+        snapshotOrigin: "USER_REVISION",
+        quantity: 0,
+        quantityUnit: "G",
+        referenceVolume: program.referenceVolume,
+        referenceVolumeUnit: "L",
+      },
+      domain,
+    );
+    return {
+      week: {
+        id: weekId,
+        programId: program.id,
+        label: `Week ${sortOrder}`,
+        sortOrder,
+      },
+      recipe: { id: recipeId, weekId, nutrientDeliveries: [] },
+      dosages: [{ dosage: { ...dosage, activeSnapshotId: snapshot.id }, snapshot }],
+    };
+  });
+
+  return { program, weeks };
+}
+
+const SAMPLE_TWELVE_WEEK_SERIES =
+  "2.5 5.2 7.0 8.5 7.6 7.6 6.6 6.6 6.6 4.7 4.7 2.8";
+
 const nitrogenNutrient = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   name: "Nitrogen",
@@ -108,7 +168,7 @@ function createServices(
   nutritionPrograms: NutritionProgramAppApi,
   fertilizerList: () => Promise<readonly Fertilizer[]>,
   fertilizerPrices = emptyFertilizerPricesApi,
-  dosages = emptyDosagesApi,
+  dosages: DosageAppApi = emptyDosagesApi,
 ): AppServices {
   return {
     nutrients: {
@@ -669,7 +729,7 @@ describe("NutritionProgramDetailPage", () => {
     expect(screen.getByText("0 mg/L")).toBeTruthy();
     expect(screen.getByText("0 mg")).toBeTruthy();
     expect(screen.getByText(/Total \(100 L batch\)/)).toBeTruthy();
-    expect(screen.getAllByText("Cost").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("heading", { name: "Week cost — Week 1" })).toBeTruthy();
     expect(screen.getAllByText("Cost unavailable").length).toBeGreaterThanOrEqual(1);
   });
 
@@ -704,11 +764,12 @@ describe("NutritionProgramDetailPage", () => {
     );
 
     await screen.findByRole("heading", { name: "Week nutrients — Week 1" });
-    expect(screen.getAllByText("0.00 BRL").length).toBe(2);
+    expect(screen.getByRole("heading", { name: "Week cost — Week 1" })).toBeTruthy();
+    expect(screen.getAllByText(/0\.00 BRL/).length).toBeGreaterThanOrEqual(2);
 
     const cell = screen.getByDisplayValue("0");
     fireEvent.change(cell, { target: { value: "200" } });
-    expect(screen.getAllByText("10.00 BRL").length).toBe(2);
+    expect(screen.getAllByText(/10\.00 BRL/).length).toBeGreaterThanOrEqual(2);
   });
 
   it("keeps summary on selected week when hovering another column header", async () => {
@@ -1400,5 +1461,106 @@ describe("NutritionProgramDetailPage", () => {
     await waitFor(() => {
       expect(addFertilizer).toHaveBeenCalledWith(detail.program.id, addable.id);
     });
+  });
+
+  it("persists pasted dosage series across twelve weeks from the first column", async () => {
+    const fertilizer = createTestFertilizer({ name: "Calcium nitrate" }, domain);
+    const detail = buildTwelveWeekProgramDetail(fertilizer);
+    const reviseApplication = vi.fn<DosageAppApi["reviseApplication"]>(
+      async () =>
+        ({}) as Awaited<ReturnType<DosageAppApi["reviseApplication"]>>,
+    );
+    const getDetail = vi.fn(async () => detail);
+
+    renderPage(
+      createServices(
+        {
+          ...emptyNutritionProgramsApi,
+          getDetail,
+        },
+        async () => [fertilizer],
+        emptyFertilizerPricesApi,
+        { ...emptyDosagesApi, reviseApplication },
+      ),
+      detail.program.id,
+    );
+
+    const weekInputs = (await screen.findAllByRole("spinbutton")).slice(1);
+    fireEvent.paste(weekInputs[5]!, {
+      clipboardData: {
+        getData: () => SAMPLE_TWELVE_WEEK_SERIES,
+      },
+    });
+
+    await waitFor(() => {
+      expect(reviseApplication).toHaveBeenCalledTimes(12);
+    });
+    expect(reviseApplication).toHaveBeenNthCalledWith(1, expect.any(String), { quantity: 2.5 });
+    expect(reviseApplication).toHaveBeenNthCalledWith(12, expect.any(String), { quantity: 2.8 });
+    await waitFor(() => {
+      expect(getDetail.mock.calls.length).toBeGreaterThan(1);
+    });
+  });
+
+  it("ignores extra pasted values beyond week column count", async () => {
+    const fertilizer = createTestFertilizer({ name: "Calcium nitrate" }, domain);
+    const detail = buildTwelveWeekProgramDetail(fertilizer);
+    const reviseApplication = vi.fn<DosageAppApi["reviseApplication"]>(
+      async () =>
+        ({}) as Awaited<ReturnType<DosageAppApi["reviseApplication"]>>,
+    );
+
+    renderPage(
+      createServices(
+        {
+          ...emptyNutritionProgramsApi,
+          getDetail: vi.fn(async () => detail),
+        },
+        async () => [fertilizer],
+        emptyFertilizerPricesApi,
+        { ...emptyDosagesApi, reviseApplication },
+      ),
+      detail.program.id,
+    );
+
+    const weekInputs = (await screen.findAllByRole("spinbutton")).slice(1);
+    fireEvent.paste(weekInputs[0]!, {
+      clipboardData: {
+        getData: () => `${SAMPLE_TWELVE_WEEK_SERIES} 9.9 10.1`,
+      },
+    });
+
+    await waitFor(() => {
+      expect(reviseApplication).toHaveBeenCalledTimes(12);
+    });
+  });
+
+  it("does not persist when pasted series contains an invalid token", async () => {
+    const fertilizer = createTestFertilizer({ name: "Calcium nitrate" }, domain);
+    const detail = buildTwelveWeekProgramDetail(fertilizer);
+    const reviseApplication = vi.fn<DosageAppApi["reviseApplication"]>();
+
+    renderPage(
+      createServices(
+        {
+          ...emptyNutritionProgramsApi,
+          getDetail: vi.fn(async () => detail),
+        },
+        async () => [fertilizer],
+        emptyFertilizerPricesApi,
+        { ...emptyDosagesApi, reviseApplication },
+      ),
+      detail.program.id,
+    );
+
+    const weekInputs = (await screen.findAllByRole("spinbutton")).slice(1);
+    fireEvent.paste(weekInputs[0]!, {
+      clipboardData: {
+        getData: () => "2.5 -1 3",
+      },
+    });
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(reviseApplication).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 import type { CultiviumBackupEnvelope } from "../../../application/local-backup/backup-envelope";
 import { assertPersistedEnvelopeIntegrity } from "../../../application/local-backup/validate-backup-envelope";
 import type { BackupDosageRecord, BackupWeekRecord } from "../../../application/local-backup/backup-envelope";
+import type { NutritionProgram } from "../../../domain/nutrition-programs/nutrition-program";
 import type { Dosage } from "../../../domain/nutrition-programs/dosage";
 import type { Week } from "../../../domain/nutrition-programs/week";
 import { toFertilizerComposition, toPersistedFertilizerCompositionRecord } from "./fertilizer-composition-record";
@@ -71,7 +72,19 @@ export class IndexedDbLocalBackupGateway {
         await idbRequest(transaction.objectStore(FERTILIZER_COMPOSITION_STORE).getAll())
       ).map((record) => toFertilizerComposition(record));
       const fertilizerPrices = await idbRequest(transaction.objectStore(FERTILIZER_PRICE_STORE).getAll());
-      const nutritionPrograms = await idbRequest(transaction.objectStore(NUTRITION_PROGRAM_STORE).getAll());
+      const nutritionProgramsRaw = (await idbRequest(
+        transaction.objectStore(NUTRITION_PROGRAM_STORE).getAll(),
+      )) as NutritionProgram[];
+      const nutritionPrograms = nutritionProgramsRaw.map((program) => {
+        if (
+          program.fertilizerDisplayOrderIds === undefined ||
+          program.fertilizerDisplayOrderIds.length === 0
+        ) {
+          const { fertilizerDisplayOrderIds: _order, ...rest } = program;
+          return rest;
+        }
+        return program;
+      });
       const weeks = (await idbRequest(transaction.objectStore(WEEK_STORE).getAll())).map((record) =>
         toBackupWeek(record as Week),
       );

@@ -53,6 +53,7 @@ export function duplicateNutritionProgramTree(
       description: input.sourceProgram.description ?? null,
       referenceVolume: input.sourceProgram.referenceVolume,
       referenceVolumeUnit: input.sourceProgram.referenceVolumeUnit,
+      fertilizerDisplayOrderIds: input.sourceProgram.fertilizerDisplayOrderIds,
     },
     dependencies,
   );

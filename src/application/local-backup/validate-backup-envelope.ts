@@ -18,6 +18,10 @@ import { isFertilizerPackageQuantityUnit } from "../../domain/fertilizers/fertil
 import { isFertilizerPhysicalPropertiesStatus } from "../../domain/fertilizers/fertilizer-physical-properties-status";
 import { assertValidNutrientRecord } from "../../domain/nutrients/nutrient";
 import { assertValidDosageRecord } from "../../domain/nutrition-programs/dosage";
+import {
+  assertValidFertilizerDisplayOrderIds,
+  sanitizeFertilizerDisplayOrderIdsForCatalog,
+} from "../../domain/nutrition-programs/fertilizer-display-order";
 import { assertValidNutritionProgramRecord } from "../../domain/nutrition-programs/nutrition-program";
 import { assertValidRecipeRecord } from "../../domain/nutrition-programs/recipe";
 import { assertValidWeekRecord } from "../../domain/nutrition-programs/week";
@@ -379,6 +383,7 @@ function parsePrograms(raw: unknown[]): CultiviumBackupEnvelope["nutritionProgra
         "description",
         "referenceVolume",
         "referenceVolumeUnit",
+        "fertilizerDisplayOrderIds",
         "createdAt",
         "updatedAt",
       ],
@@ -395,12 +400,29 @@ function parsePrograms(raw: unknown[]): CultiviumBackupEnvelope["nutritionProgra
     if (referenceVolume <= 0 || !isReferenceVolumeUnit(referenceVolumeUnit)) {
       invalid(`nutritionPrograms[${index}] reference volume is invalid.`);
     }
+
+    let fertilizerDisplayOrderIds: string[] | undefined;
+    if (record.fertilizerDisplayOrderIds !== undefined) {
+      if (!Array.isArray(record.fertilizerDisplayOrderIds)) {
+        invalid(`nutritionPrograms[${index}].fertilizerDisplayOrderIds must be an array.`);
+      }
+      fertilizerDisplayOrderIds = record.fertilizerDisplayOrderIds.map((entry, orderIndex) =>
+        assertUuid(entry, `nutritionPrograms[${index}].fertilizerDisplayOrderIds[${orderIndex}]`),
+      );
+      try {
+        assertValidFertilizerDisplayOrderIds(fertilizerDisplayOrderIds);
+      } catch {
+        invalid(`nutritionPrograms[${index}].fertilizerDisplayOrderIds contains duplicate fertilizer ids.`);
+      }
+    }
+
     return {
       id: assertUuid(record.id, `nutritionPrograms[${index}].id`),
       name: assertString(record.name, `nutritionPrograms[${index}].name`),
       description: assertOptionalString(record.description, `nutritionPrograms[${index}].description`),
       referenceVolume,
       referenceVolumeUnit,
+      ...(fertilizerDisplayOrderIds !== undefined ? { fertilizerDisplayOrderIds } : {}),
       createdAt: assertString(record.createdAt, `nutritionPrograms[${index}].createdAt`),
       updatedAt: assertString(record.updatedAt, `nutritionPrograms[${index}].updatedAt`),
     };
@@ -841,6 +863,23 @@ function assertFertilizerNameUniqueness(envelope: CultiviumBackupEnvelope): void
   }
 }
 
+function sanitizeNutritionProgramFertilizerDisplayOrders(envelope: CultiviumBackupEnvelope): void {
+  const knownFertilizerIds = new Set(envelope.fertilizers.map((fertilizer) => fertilizer.id));
+  const mutablePrograms = envelope.nutritionPrograms as CultiviumBackupEnvelope["nutritionPrograms"][number][];
+  for (let index = 0; index < mutablePrograms.length; index += 1) {
+    const program = mutablePrograms[index]!;
+    const sanitizedOrder = sanitizeFertilizerDisplayOrderIdsForCatalog(
+      program.fertilizerDisplayOrderIds,
+      knownFertilizerIds,
+    );
+    const { fertilizerDisplayOrderIds: _currentOrder, ...programWithoutOrder } = program;
+    mutablePrograms[index] =
+      sanitizedOrder === undefined
+        ? programWithoutOrder
+        : { ...programWithoutOrder, fertilizerDisplayOrderIds: [...sanitizedOrder] };
+  }
+}
+
 function assertPersistedDomainRecords(envelope: CultiviumBackupEnvelope): void {
   for (const nutrient of envelope.nutrients) {
     assertValidNutrientRecord(nutrient);
@@ -854,6 +893,7 @@ function assertPersistedDomainRecords(envelope: CultiviumBackupEnvelope): void {
   for (const price of envelope.fertilizerPrices) {
     assertValidFertilizerPriceRecord(price);
   }
+  sanitizeNutritionProgramFertilizerDisplayOrders(envelope);
   for (const program of envelope.nutritionPrograms) {
     assertValidNutritionProgramRecord(program);
   }
@@ -1020,6 +1060,7 @@ export function validateBackupEnvelopeFromText(text: string): CultiviumBackupEnv
   }
 
   const repaired = repairMissingFertilizersFromSnapshots(envelope);
+  sanitizeNutritionProgramFertilizerDisplayOrders(repaired);
   assertFertilizerNameUniqueness(repaired);
   assertBackupReferentialIntegrity(repaired);
   return repaired;

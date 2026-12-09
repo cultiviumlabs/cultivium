@@ -3,6 +3,7 @@ import { createTestFertilizer } from "../../domain/fertilizers/fertilizer-test-f
 import { createNutritionProgram } from "../../domain/nutrition-programs/nutrition-program";
 import {
   buildProgramSpreadsheetModel,
+  parseDosageSeriesPaste,
   parseSpreadsheetDosageDraft,
   parseWeekHeaderLabel,
   spreadsheetFertilizerColumnSx,
@@ -18,6 +19,30 @@ const domain = {
   })(),
   now: () => new Date("2026-12-07T18:00:00.000Z"),
 };
+
+describe("parseDosageSeriesPaste", () => {
+  it("parses space-separated series", () => {
+    const result = parseDosageSeriesPaste("2.5 5.2 7.0");
+    expect(result).toEqual({ kind: "series", ok: true, quantities: [2.5, 5.2, 7.0] });
+  });
+
+  it("parses tab-separated series from spreadsheets", () => {
+    const result = parseDosageSeriesPaste("2.5\t5.2");
+    expect(result).toEqual({ kind: "series", ok: true, quantities: [2.5, 5.2] });
+  });
+
+  it("treats a single token as not a series", () => {
+    expect(parseDosageSeriesPaste("2.5")).toEqual({ kind: "not-series" });
+  });
+
+  it("rejects invalid tokens in a series", () => {
+    const result = parseDosageSeriesPaste("2.5 -1 3");
+    expect(result.kind).toBe("series");
+    if (result.kind === "series" && !result.ok) {
+      expect(result.message).toMatch(/negative/i);
+    }
+  });
+});
 
 describe("parseSpreadsheetDosageDraft", () => {
   it("accepts zero and empty as zero", () => {

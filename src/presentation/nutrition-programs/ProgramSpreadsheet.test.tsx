@@ -102,6 +102,7 @@ function renderSheet(
         onCellFieldError={() => undefined}
         onRevertCellDraft={() => undefined}
         onCommitCell={() => undefined}
+        onPasteDosageSeries={() => undefined}
         focusedCellKey={null}
         onFocusCell={() => undefined}
         onWeekSelect={() => undefined}
@@ -241,6 +242,7 @@ describe("ProgramSpreadsheet", () => {
           onCellFieldError={onCellFieldError}
           onRevertCellDraft={() => undefined}
           onCommitCell={onCommitCell}
+          onPasteDosageSeries={() => undefined}
           focusedCellKey={draftKey}
           onFocusCell={() => undefined}
           onWeekSelect={() => undefined}
@@ -400,6 +402,46 @@ describe("ProgramSpreadsheet", () => {
       const weekCol = weekCols[index] as HTMLTableColElement;
       expect(weekCol.style.width).toBe(`${spreadsheetWeekColumnWidthPx}px`);
     }
+  });
+
+  it("calls onPasteDosageSeries when pasting a multi-value series", () => {
+    const { detail, fertilizer, draftKey } = buildDetail();
+    const onPasteDosageSeries = vi.fn();
+
+    renderSheet({
+      detail,
+      fertilizers: [fertilizer],
+      focusedCellKey: draftKey,
+      onPasteDosageSeries,
+    });
+
+    fireEvent.paste(dosageInput(), {
+      clipboardData: {
+        getData: () => "1 2 3",
+      },
+    });
+
+    expect(onPasteDosageSeries).toHaveBeenCalledWith(fertilizer.id, [1, 2, 3], draftKey);
+  });
+
+  it("does not intercept paste for a single value", () => {
+    const { detail, fertilizer, draftKey } = buildDetail();
+    const onPasteDosageSeries = vi.fn();
+
+    renderSheet({
+      detail,
+      fertilizers: [fertilizer],
+      focusedCellKey: draftKey,
+      onPasteDosageSeries,
+    });
+
+    fireEvent.paste(dosageInput(), {
+      clipboardData: {
+        getData: () => "4.5",
+      },
+    });
+
+    expect(onPasteDosageSeries).not.toHaveBeenCalled();
   });
 
   it("exposes pressed state on the selected week header", () => {

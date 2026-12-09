@@ -1,4 +1,5 @@
 import type { NutritionProgramRepository } from "../../../application/nutrition-programs/nutrition-program-repository";
+import { normalizeFertilizerDisplayOrderIds } from "../../../domain/nutrition-programs/fertilizer-display-order";
 import {
   assertValidNutritionProgramRecord,
   type NutritionProgram,
@@ -12,7 +13,13 @@ import { wrapIndexedDbFailure } from "./idb-errors";
 import { idbRequest, idbTransactionDone } from "./idb-promises";
 
 function normalizeNutritionProgramRecord(record: NutritionProgram): NutritionProgram {
-  return {
+  let fertilizerDisplayOrderIds: readonly string[] | undefined;
+  try {
+    fertilizerDisplayOrderIds = normalizeFertilizerDisplayOrderIds(record.fertilizerDisplayOrderIds);
+  } catch {
+    fertilizerDisplayOrderIds = undefined;
+  }
+  const base: NutritionProgram = {
     ...record,
     referenceVolume:
       Number.isFinite(record.referenceVolume) && record.referenceVolume > 0
@@ -20,6 +27,10 @@ function normalizeNutritionProgramRecord(record: NutritionProgram): NutritionPro
         : DEFAULT_PROGRAM_REFERENCE_VOLUME,
     referenceVolumeUnit: record.referenceVolumeUnit ?? DEFAULT_PROGRAM_REFERENCE_VOLUME_UNIT,
   };
+  const { fertilizerDisplayOrderIds: _ignored, ...withoutOrder } = base;
+  return fertilizerDisplayOrderIds === undefined
+    ? withoutOrder
+    : { ...withoutOrder, fertilizerDisplayOrderIds };
 }
 
 export class IndexedDbNutritionProgramRepository implements NutritionProgramRepository {

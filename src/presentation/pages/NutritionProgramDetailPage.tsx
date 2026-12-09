@@ -73,6 +73,7 @@ export function NutritionProgramDetailPage() {
   const [editMetadataOpen, setEditMetadataOpen] = useState(false);
   const [isSavingMetadata, setIsSavingMetadata] = useState(false);
   const [metadataSaveError, setMetadataSaveError] = useState<string | null>(null);
+  const [isPastingDosageSeries, setIsPastingDosageSeries] = useState(false);
 
   const [addWeekOpen, setAddWeekOpen] = useState(false);
   const [weekLabel, setWeekLabel] = useState("");
@@ -355,6 +356,82 @@ export function NutritionProgramDetailPage() {
     }));
   }
 
+  async function handlePasteDosageSeries(
+    fertilizerId: string,
+    quantities: readonly number[],
+    focusDraftKey: string,
+  ) {
+    if (spreadsheetModel === null) {
+      return;
+    }
+
+    setActionError(null);
+    setCellFieldErrors((current) => {
+      if (!(focusDraftKey in current)) {
+        return current;
+      }
+      const { [focusDraftKey]: _removed, ...rest } = current;
+      return rest;
+    });
+
+    const columnCount = spreadsheetModel.columns.length;
+    const mappedCount = Math.min(columnCount, quantities.length);
+    const revisions: Array<{ draftKey: string; dosageId: string; quantity: number }> = [];
+
+    for (let index = 0; index < mappedCount; index += 1) {
+      const column = spreadsheetModel.columns[index]!;
+      const cell = getSpreadsheetCell(spreadsheetModel, fertilizerId, column.recipeId);
+      const draftKey = `${fertilizerId}:${column.recipeId}`;
+      const quantity = quantities[index]!;
+      if (cell.dosageId === null) {
+        setCellFieldErrors((current) => ({
+          ...current,
+          [focusDraftKey]: "Cannot save dosage for this cell.",
+        }));
+        return;
+      }
+      if (quantity !== cell.quantity) {
+        revisions.push({ draftKey, dosageId: cell.dosageId, quantity });
+      }
+    }
+
+    for (let index = 0; index < mappedCount; index += 1) {
+      clearCellDraftState(`${fertilizerId}:${spreadsheetModel.columns[index]!.recipeId}`);
+    }
+
+    if (revisions.length === 0) {
+      return;
+    }
+
+    setIsPastingDosageSeries(true);
+    try {
+      for (const revision of revisions) {
+        try {
+          await dosages.reviseApplication(revision.dosageId, { quantity: revision.quantity });
+        } catch (error) {
+          if (
+            error instanceof ApplicationError &&
+            error.code === DosageApplicationErrorCode.NO_EFFECTIVE_CHANGE
+          ) {
+            continue;
+          }
+          throw error;
+        }
+      }
+      await loadDetail({ silent: true });
+      for (const revision of revisions) {
+        clearCellDraftState(revision.draftKey);
+      }
+    } catch (error) {
+      setCellFieldErrors((current) => ({
+        ...current,
+        [focusDraftKey]: getUserFacingErrorMessage(error),
+      }));
+    } finally {
+      setIsPastingDosageSeries(false);
+    }
+  }
+
   async function handleCommitCell(
     fertilizerId: string,
     recipeId: string,
@@ -602,59 +679,59 @@ export function NutritionProgramDetailPage() {
         </Stack>
       </Stack>
 
-      <Stack direction={{ xs: "column", lg: "row" }} spacing={2} alignItems={{ lg: "flex-start" }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Stack spacing={2}>
-            <ProgramSpreadsheet
-            detail={detail}
-            fertilizers={fertilizerCatalog}
+      <Stack spacing={2} sx={{ width: "100%" }}>
+        <ProgramSpreadsheet
+          detail={detail}
+          fertilizers={fertilizerCatalog}
+          referenceVolume={referenceVolumeForCalculation}
+          cellDrafts={cellDrafts}
+          cellFieldErrors={cellFieldErrors}
+          onCellDraftChange={handleCellDraftChange}
+          onCellFieldError={(key, message) => {
+            if (message === null) {
+              setCellFieldErrors((current) => {
+                if (!(key in current)) {
+                  return current;
+                }
+                const { [key]: _removed, ...rest } = current;
+                return rest;
+              });
+              return;
+            }
+            setCellFieldErrors((current) => ({
+              ...current,
+              [key]: message,
+            }));
+          }}
+          onRevertCellDraft={clearCellDraftState}
+          onCommitCell={(fertilizerId, recipeId, quantity, dosageId) =>
+            void handleCommitCell(fertilizerId, recipeId, quantity, dosageId)
+          }
+          onPasteDosageSeries={(fertilizerId, quantities, focusDraftKey) =>
+            void handlePasteDosageSeries(fertilizerId, quantities, focusDraftKey)
+          }
+          isPastingDosageSeries={isPastingDosageSeries}
+          focusedCellKey={focusedCellKey}
+          onFocusCell={setFocusedCellKey}
+          selectedWeekId={summaryWeekId}
+          onWeekSelect={setSummaryWeekId}
+          onWeekManage={(weekId, label) => openWeekEdit(weekId, label)}
+          onRemoveFertilizerClick={(fertilizerId, name) =>
+            setRemoveFertilizerTarget({ fertilizerId, name })
+          }
+          weekCostByWeekId={weekCostByWeekId}
+        />
+        {focusedDosageConsult !== null && (
+          <DosageCostConsultPanel
+            dosage={focusedDosageConsult.dosage}
+            snapshot={focusedDosageConsult.snapshot}
             referenceVolume={referenceVolumeForCalculation}
-            cellDrafts={cellDrafts}
-            cellFieldErrors={cellFieldErrors}
-            onCellDraftChange={handleCellDraftChange}
-            onCellFieldError={(key, message) => {
-              if (message === null) {
-                setCellFieldErrors((current) => {
-                  if (!(key in current)) {
-                    return current;
-                  }
-                  const { [key]: _removed, ...rest } = current;
-                  return rest;
-                });
-                return;
-              }
-              setCellFieldErrors((current) => ({
-                ...current,
-                [key]: message,
-              }));
-            }}
-            onRevertCellDraft={clearCellDraftState}
-            onCommitCell={(fertilizerId, recipeId, quantity, dosageId) =>
-              void handleCommitCell(fertilizerId, recipeId, quantity, dosageId)
-            }
-            focusedCellKey={focusedCellKey}
-            onFocusCell={setFocusedCellKey}
-            selectedWeekId={summaryWeekId}
-            onWeekSelect={setSummaryWeekId}
-            onWeekManage={(weekId, label) => openWeekEdit(weekId, label)}
-            onRemoveFertilizerClick={(fertilizerId, name) =>
-              setRemoveFertilizerTarget({ fertilizerId, name })
-            }
-            weekCostByWeekId={weekCostByWeekId}
-            />
-            {focusedDosageConsult !== null && (
-              <DosageCostConsultPanel
-                dosage={focusedDosageConsult.dosage}
-                snapshot={focusedDosageConsult.snapshot}
-                referenceVolume={referenceVolumeForCalculation}
-                fertilizerName={focusedDosageConsult.fertilizerName}
-                weekLabel={focusedDosageConsult.weekLabel}
-                quantity={focusedDosageConsult.quantity}
-                cost={focusedDosageConsult.cost}
-              />
-            )}
-          </Stack>
-        </Box>
+            fertilizerName={focusedDosageConsult.fertilizerName}
+            weekLabel={focusedDosageConsult.weekLabel}
+            quantity={focusedDosageConsult.quantity}
+            cost={focusedDosageConsult.cost}
+          />
+        )}
         {summaryWeekId !== null && weekCostSummary !== null && (
           <WeekNutrientSummaryPanel
             weekLabel={summaryWeekLabel}

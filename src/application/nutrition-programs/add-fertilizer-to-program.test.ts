@@ -113,4 +113,26 @@ describe("addFertilizerToProgramUseCase", () => {
     expect(firstDosage?.dosage.quantityUnit).toBe("ML");
     expect(firstDosage?.snapshot.applicationCapture.unitPriceAmount).toBeCloseTo(22.4 / (1000 / 1.12));
   });
+
+  it("adds solid fertilizer when vigente price is declared per liter (volume package unit)", async () => {
+    const { context, fertilizer } = await buildProgramDetailTestContext();
+    await context.priceRepository.insert(
+      createFertilizerPrice(
+        {
+          fertilizerId: fertilizer.id,
+          monetaryAmount: 50,
+          currencyCode: "BRL",
+          packageContent: 1,
+          packageContentUnit: "L",
+          effectiveDate: "2026-12-07",
+        },
+        context.domain,
+      ),
+    );
+    const program = await createNutritionProgramUseCase({ name: "Solid + L price" }, context);
+
+    await expect(
+      addFertilizerToProgramUseCase(program.id, fertilizer.id, context),
+    ).resolves.toMatchObject({ fertilizerId: fertilizer.id });
+  });
 });

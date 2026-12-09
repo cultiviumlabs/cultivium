@@ -3,6 +3,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import {
   Box,
   Button,
+  CircularProgress,
   IconButton,
   Table,
   TableBody,
@@ -15,10 +16,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { ClipboardEvent, KeyboardEvent } from "react";
 import {
   buildProgramSpreadsheetModel,
   getSpreadsheetCell,
+  parseDosageSeriesPaste,
   parseSpreadsheetDosageDraft,
   parseWeekHeaderLabel,
   spreadsheetFertilizerColumnSx,
@@ -45,6 +47,12 @@ type ProgramSpreadsheetProps = {
     quantity: number,
     dosageId: string | null,
   ) => void;
+  readonly onPasteDosageSeries: (
+    fertilizerId: string,
+    quantities: readonly number[],
+    focusDraftKey: string,
+  ) => void;
+  readonly isPastingDosageSeries?: boolean;
   readonly focusedCellKey: string | null;
   readonly onFocusCell: (key: string) => void;
   readonly onWeekSelect: (weekId: string) => void;
@@ -68,6 +76,8 @@ export function ProgramSpreadsheet({
   onCellFieldError,
   onRevertCellDraft,
   onCommitCell,
+  onPasteDosageSeries,
+  isPastingDosageSeries = false,
   focusedCellKey,
   onFocusCell,
   onWeekSelect,
@@ -107,6 +117,24 @@ export function ProgramSpreadsheet({
   }
 
   return (
+    <Box sx={{ position: "relative" }}>
+      {isPastingDosageSeries ? (
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            bgcolor: "rgba(255, 255, 255, 0.6)",
+          }}
+          aria-busy
+          aria-label="Saving pasted dosages"
+        >
+          <CircularProgress size={32} />
+        </Box>
+      ) : null}
     <TableContainer
       component={Box}
       sx={{
@@ -321,6 +349,10 @@ export function ProgramSpreadsheet({
                         onTab={(reverse) => {
                           navigateCellTab(model, row.fertilizerId, column.recipeId, reverse, onFocusCell);
                         }}
+                        onSeriesPaste={(quantities) =>
+                          onPasteDosageSeries(row.fertilizerId, quantities, key)
+                        }
+                        onSeriesPasteError={(message) => onCellFieldError(key, message)}
                       />
                     </TableCell>
                   );
@@ -388,6 +420,7 @@ export function ProgramSpreadsheet({
         </TableBody>
       </Table>
     </TableContainer>
+    </Box>
   );
 }
 
@@ -402,6 +435,8 @@ type SpreadsheetCellInputProps = {
   readonly onCommit: () => boolean;
   readonly onArrow: (direction: "left" | "right" | "up" | "down") => void;
   readonly onTab: (reverse: boolean) => void;
+  readonly onSeriesPaste: (quantities: readonly number[]) => void;
+  readonly onSeriesPasteError: (message: string) => void;
 };
 
 function SpreadsheetCellInput({
@@ -415,6 +450,8 @@ function SpreadsheetCellInput({
   onCommit,
   onArrow,
   onTab,
+  onSeriesPaste,
+  onSeriesPasteError,
 }: SpreadsheetCellInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const skipBlurCommitRef = useRef(false);
@@ -425,6 +462,19 @@ function SpreadsheetCellInput({
       inputRef.current?.select();
     }
   }, [isFocused, inputKey]);
+
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    const parsed = parseDosageSeriesPaste(event.clipboardData.getData("text"));
+    if (parsed.kind === "not-series") {
+      return;
+    }
+    event.preventDefault();
+    if (!parsed.ok) {
+      onSeriesPasteError(parsed.message);
+      return;
+    }
+    onSeriesPaste(parsed.quantities);
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
@@ -473,6 +523,7 @@ function SpreadsheetCellInput({
       value={value}
       onFocus={onFocus}
       onChange={(event) => onChange(event.target.value)}
+      onPaste={handlePaste}
       onBlur={() => {
         if (skipBlurCommitRef.current) {
           return;

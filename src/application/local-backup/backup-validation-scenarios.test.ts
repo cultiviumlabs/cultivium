@@ -327,6 +327,42 @@ describe("local-data-and-backup — prices and program graph", () => {
     });
     expectInvalidEnvelope(json, { messageIncludes: "duplicate weekId" });
   });
+
+  it("accepts programs without fertilizer display order ids", () => {
+    expect(() => validateBackupEnvelopeFromText(validJson())).not.toThrow();
+  });
+
+  it("rejects duplicate fertilizer ids in program display order", () => {
+    const json = mutateJson(validJson(), (root) => {
+      const fertilizers = root.fertilizers as Record<string, unknown>[];
+      const fertilizerId = fertilizers[0]?.id as string;
+      const programs = root.nutritionPrograms as Record<string, unknown>[];
+      programs[0] = {
+        ...programs[0],
+        fertilizerDisplayOrderIds: [fertilizerId, fertilizerId],
+      };
+    });
+    expectInvalidEnvelope(json, { messageIncludes: "duplicate fertilizer ids" });
+  });
+
+  it("strips unknown fertilizer ids from program display order on import", () => {
+    const json = mutateJson(validJson(), (root) => {
+      const fertilizers = root.fertilizers as Record<string, unknown>[];
+      const fertilizerId = fertilizers[0]?.id as string;
+      const programs = root.nutritionPrograms as Record<string, unknown>[];
+      programs[0] = {
+        ...programs[0],
+        fertilizerDisplayOrderIds: [
+          fertilizerId,
+          "99999999-9999-4999-8999-999999999999",
+        ],
+      };
+    });
+    const envelope = validateBackupEnvelopeFromText(json);
+    expect(envelope.nutritionPrograms[0]?.fertilizerDisplayOrderIds).toEqual([
+      envelope.fertilizers[0]?.id ?? "",
+    ]);
+  });
 });
 
 describe("local-data-and-backup — validation before replace", () => {

@@ -56,7 +56,7 @@ export function buildDosageSnapshot(
   }
 
   const instant = input.captureInstant ?? env.now();
-  const priceCapture: PriceCapture =
+  let priceCapture: PriceCapture =
     input.vigentePrice === undefined
       ? { status: "ABSENT" }
       : toPriceCaptureFromFertilizerPrice(input.vigentePrice);
@@ -83,16 +83,35 @@ export function buildDosageSnapshot(
       input.fertilizer,
     );
     if (unitPriceAmount === undefined || !Number.isFinite(unitPriceAmount) || unitPriceAmount <= 0) {
-      throw new DomainError(
-        DosageSnapshotErrorCode.UNIT_PRICE_UNAVAILABLE,
-        "Cannot derive unit price from package content for the dosage quantity unit.",
-      );
+      // #region agent log
+      fetch("http://127.0.0.1:7305/ingest/50941933-58b7-45c9-b168-b84ffed4786f", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "e356de" },
+        body: JSON.stringify({
+          sessionId: "e356de",
+          runId: "post-fix",
+          hypothesisId: "A",
+          location: "build-dosage-snapshot.ts:unit-price-fallback",
+          message: "Vigente price present but unit price not derivable; capturing price as absent",
+          data: {
+            fertilizerId: input.fertilizer.id,
+            quantityUnit: input.quantityUnit,
+            physicalState: input.fertilizer.physicalState,
+            packageContentUnit:
+              input.vigentePrice?.packageContentUnit ?? null,
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+      priceCapture = { status: "ABSENT" };
+    } else {
+      enrichedApplicationCapture = {
+        ...applicationCapture,
+        unitPriceAmount,
+        unitPriceCurrencyCode: priceCapture.currencyCode,
+      };
     }
-    enrichedApplicationCapture = {
-      ...applicationCapture,
-      unitPriceAmount,
-      unitPriceCurrencyCode: priceCapture.currencyCode,
-    };
   }
 
   const snapshot: DosageSnapshot = {

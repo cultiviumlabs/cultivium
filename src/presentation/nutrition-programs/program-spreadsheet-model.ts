@@ -141,6 +141,32 @@ export function parseSpreadsheetDosageDraft(draft: string): SpreadsheetDosageDra
   return { ok: true, quantity: parsed };
 }
 
+export type DosageSeriesPasteParseResult =
+  | { readonly kind: "not-series" }
+  | { readonly kind: "series"; readonly ok: true; readonly quantities: readonly number[] }
+  | { readonly kind: "series"; readonly ok: false; readonly message: string };
+
+/** Parses multi-token whitespace-separated dosage paste; single-token input is not a series. */
+export function parseDosageSeriesPaste(text: string): DosageSeriesPasteParseResult {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
+    return { kind: "not-series" };
+  }
+  const segments = trimmed.split(/\s+/);
+  if (segments.length < 2) {
+    return { kind: "not-series" };
+  }
+  const quantities: number[] = [];
+  for (const segment of segments) {
+    const parsed = parseSpreadsheetDosageDraft(segment);
+    if (!parsed.ok) {
+      return { kind: "series", ok: false, message: parsed.message };
+    }
+    quantities.push(parsed.quantity);
+  }
+  return { kind: "series", ok: true, quantities };
+}
+
 export function nextWeekSortOrder(columns: readonly SpreadsheetWeekColumn[]): number {
   if (columns.length === 0) {
     return 1;

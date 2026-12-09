@@ -34,6 +34,9 @@ export const emptyNutritionProgramsApi = {
   updateMetadata: async () => {
     throw new Error("unused");
   },
+  updateFertilizerDisplayOrder: async () => {
+    throw new Error("unused");
+  },
 };
 
 export const emptyFertilizerPricesApi: FertilizerPriceAppApi = {

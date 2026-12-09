@@ -5,6 +5,7 @@ import {
   isReferenceVolumeUnit,
   type ReferenceVolumeUnit,
 } from "../dosage-units/reference-volume-unit";
+import { normalizeFertilizerDisplayOrderIds, assertValidFertilizerDisplayOrderIds } from "./fertilizer-display-order";
 import { NutritionProgramErrorCode } from "./nutrition-program-error-codes";
 import {
   DEFAULT_PROGRAM_REFERENCE_VOLUME,
@@ -17,6 +18,7 @@ export type NutritionProgram = {
   readonly description?: string;
   readonly referenceVolume: number;
   readonly referenceVolumeUnit: ReferenceVolumeUnit;
+  readonly fertilizerDisplayOrderIds?: readonly string[];
   readonly createdAt: string;
   readonly updatedAt: string;
 };
@@ -27,6 +29,7 @@ export type CreateNutritionProgramInput = {
   description?: string | null;
   referenceVolume?: number;
   referenceVolumeUnit?: ReferenceVolumeUnit | string;
+  fertilizerDisplayOrderIds?: readonly string[];
   createdAt?: string;
   updatedAt?: string;
 };
@@ -72,6 +75,22 @@ export function assertValidNutritionProgramRecord(program: NutritionProgram): vo
       "Nutrition program reference volume unit must be L.",
     );
   }
+  if (program.fertilizerDisplayOrderIds !== undefined) {
+    assertValidFertilizerDisplayOrderIds(program.fertilizerDisplayOrderIds);
+  }
+}
+
+function fertilizerDisplayOrderIdsEqual(
+  left: readonly string[] | undefined,
+  right: readonly string[] | undefined,
+): boolean {
+  if (left === undefined && right === undefined) {
+    return true;
+  }
+  if (left === undefined || right === undefined || left.length !== right.length) {
+    return false;
+  }
+  return left.every((id, index) => id === right[index]);
 }
 
 export function createNutritionProgram(
@@ -100,6 +119,8 @@ export function createNutritionProgram(
       ? DEFAULT_PROGRAM_REFERENCE_VOLUME_UNIT
       : parseReferenceVolumeUnit(input.referenceVolumeUnit);
 
+  const fertilizerDisplayOrderIds = normalizeFertilizerDisplayOrderIds(input.fertilizerDisplayOrderIds);
+
   const timestamp = input.createdAt ?? env.now().toISOString();
   const program: NutritionProgram = {
     id,
@@ -107,6 +128,7 @@ export function createNutritionProgram(
     ...(description !== undefined ? { description } : {}),
     referenceVolume,
     referenceVolumeUnit,
+    ...(fertilizerDisplayOrderIds !== undefined ? { fertilizerDisplayOrderIds } : {}),
     createdAt: timestamp,
     updatedAt: input.updatedAt ?? timestamp,
   };
@@ -173,4 +195,26 @@ function parseReferenceVolumeUnit(value: ReferenceVolumeUnit | string): Referenc
     );
   }
   return value;
+}
+
+export function updateNutritionProgramFertilizerDisplayOrder(
+  current: NutritionProgram,
+  fertilizerDisplayOrderIds: readonly string[],
+  dependencies: Partial<NutritionProgramDependencies> = {},
+): NutritionProgram {
+  assertValidNutritionProgramRecord(current);
+  const normalized = normalizeFertilizerDisplayOrderIds(fertilizerDisplayOrderIds);
+  if (fertilizerDisplayOrderIdsEqual(normalized, current.fertilizerDisplayOrderIds)) {
+    return current;
+  }
+
+  const { fertilizerDisplayOrderIds: _prev, ...base } = current;
+  const next: NutritionProgram = {
+    ...base,
+    ...(normalized !== undefined ? { fertilizerDisplayOrderIds: normalized } : {}),
+  };
+
+  assertValidNutritionProgramRecord(next);
+  const env = resolveNutritionProgramDependencies(dependencies);
+  return { ...next, updatedAt: env.now().toISOString() };
 }

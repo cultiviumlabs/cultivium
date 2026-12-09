@@ -53,6 +53,7 @@ export async function createNutritionProgramFromWizardUseCase(
       description: input.description ?? undefined,
       referenceVolume: input.formulationRun.wizardVolumeLiters,
       referenceVolumeUnit: "L",
+      fertilizerDisplayOrderIds: referenceDetail.program.fertilizerDisplayOrderIds,
     },
     context.domain,
   );

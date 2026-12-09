@@ -75,8 +75,8 @@ describe("WeekNutrientSummaryPanel", () => {
     expect(screen.getByText("120 mg/L")).toBeTruthy();
     expect(screen.getByText("1,200 mg")).toBeTruthy();
     expect(screen.getByText(/Total \(10 L batch\)/)).toBeTruthy();
-    expect(screen.getByText("Cost")).toBeTruthy();
-    expect(screen.getByText("42.50 BRL")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Week cost — Week 2" })).toBeTruthy();
+    expect(screen.getByText(/42\.50 BRL/)).toBeTruthy();
   });
 
   it("shows unavailable copy without numeric concentration or total", () => {
@@ -123,7 +123,7 @@ describe("WeekNutrientSummaryPanel", () => {
     expect(
       screen.getByText(/Enter a positive reference volume \(L\) to see total mass in the batch/i),
     ).toBeTruthy();
-    expect(screen.getByText("42.50 BRL")).toBeTruthy();
+    expect(screen.getByText(/42\.50 BRL/)).toBeTruthy();
   });
 
   it("shows unavailable cost copy and warning", () => {
@@ -139,11 +139,11 @@ describe("WeekNutrientSummaryPanel", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getAllByText("Cost unavailable").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Cost unavailable/).length).toBeGreaterThan(0);
     expect(screen.getByText(/no price for any fertilizer in this week/i)).toBeTruthy();
   });
 
-  it("hides cost row when week has no dosages", () => {
+  it("shows empty cost copy when week has no dosages", () => {
     render(
       <ThemeProvider theme={appTheme}>
         <WeekNutrientSummaryPanel
@@ -156,6 +156,6 @@ describe("WeekNutrientSummaryPanel", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.queryByText("Cost")).toBeNull();
+    expect(screen.getByText(/Add dosages in this week to estimate cost/i)).toBeTruthy();
   });
 });

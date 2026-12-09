@@ -8,6 +8,7 @@ import { getNutritionProgramDetailUseCase } from "../application/nutrition-progr
 import { listNutritionProgramsUseCase } from "../application/nutrition-programs/list-nutrition-programs";
 import { removeFertilizerFromProgramUseCase } from "../application/nutrition-programs/remove-fertilizer-from-program";
 import { removeProgramWeekUseCase } from "../application/nutrition-programs/remove-program-week";
+import { updateFertilizerDisplayOrderUseCase } from "../application/nutrition-programs/update-fertilizer-display-order";
 import { updateProgramMetadataUseCase } from "../application/nutrition-programs/update-program-metadata";
 import { updateProgramReferenceVolumeUseCase } from "../application/nutrition-programs/update-program-reference-volume";
 import { updateProgramWeekLabelUseCase } from "../application/nutrition-programs/update-program-week-label";
@@ -35,6 +36,10 @@ export type NutritionProgramAppApi = {
     programId: string,
     input: { name: string; description: string | null },
   ): ReturnType<typeof updateProgramMetadataUseCase>;
+  updateFertilizerDisplayOrder(
+    programId: string,
+    fertilizerDisplayOrderIds: readonly string[],
+  ): ReturnType<typeof updateFertilizerDisplayOrderUseCase>;
 };
 
 export function createNutritionProgramAppApi(
@@ -56,5 +61,7 @@ export function createNutritionProgramAppApi(
       updateProgramReferenceVolumeUseCase(programId, referenceVolume, context),
     updateMetadata: (programId, input) =>
       updateProgramMetadataUseCase(programId, input, context),
+    updateFertilizerDisplayOrder: (programId, fertilizerDisplayOrderIds) =>
+      updateFertilizerDisplayOrderUseCase(programId, fertilizerDisplayOrderIds, context),
   };
 }

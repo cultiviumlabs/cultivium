@@ -8,7 +8,10 @@ import { createDosage } from "./dosage";
 import { nextDosageSortOrderInRecipe } from "./dosage-sort-order";
 import { normalizeDosageQuantityPerLiter } from "./dosage-normalization";
 import { duplicateNutritionProgramTree } from "./duplicate-nutrition-program";
-import { createNutritionProgram } from "./nutrition-program";
+import {
+  createNutritionProgram,
+  updateNutritionProgramFertilizerDisplayOrder,
+} from "./nutrition-program";
 import { createRecipe } from "./recipe";
 import { assertUniqueRecipePerWeek } from "./recipe";
 import { createWeek, assertUniqueSortOrderInProgram } from "./week";
@@ -27,6 +30,15 @@ describe("nutrition program P1 model", () => {
     const program = createNutritionProgram({ name: "Empty plan" }, domain);
     expect(program.name).toBe("Empty plan");
     expect(program.referenceVolume).toBe(100);
+  });
+
+  it("persists fertilizer display order ids on create and update", () => {
+    const a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const b = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const program = createNutritionProgram({ name: "Ordered", fertilizerDisplayOrderIds: [b, a] }, domain);
+    expect(program.fertilizerDisplayOrderIds).toEqual([b, a]);
+    const updated = updateNutritionProgramFertilizerDisplayOrder(program, [a, b], domain);
+    expect(updated.fertilizerDisplayOrderIds).toEqual([a, b]);
   });
 
   it("computes next dosage sort order within a recipe", () => {
@@ -174,15 +186,22 @@ describe("duplicate nutrition program tree", () => {
       domain,
     );
 
+    const sourceWithOrder = {
+      ...sourceProgram,
+      fertilizerDisplayOrderIds: ["ffffffff-ffff-4fff-8fff-ffffffffffff"],
+    };
     const duplicated = duplicateNutritionProgramTree(
       {
-        sourceProgram,
+        sourceProgram: sourceWithOrder,
         newProgramName: "Copy",
         weeks: [{ week, recipe, dosages: [{ dosage, snapshot }] }],
       },
       resolveDosageSnapshotDependencies(domain),
     );
 
+    expect(duplicated.program.fertilizerDisplayOrderIds).toEqual(
+      sourceWithOrder.fertilizerDisplayOrderIds,
+    );
     expect(duplicated.program.id).not.toBe(sourceProgram.id);
     expect(duplicated.weeks[0]?.id).not.toBe(week.id);
     expect(duplicated.recipes[0]?.id).not.toBe(recipe.id);
