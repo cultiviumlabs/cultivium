@@ -17,6 +17,11 @@ export const IMPORT_DATA_TEMPLATES: readonly ImportDataTemplate[] = [
     label: "Brazilian Fertilizers",
     dataFileName: "brazilian-fertilizers.json",
   },
+  {
+    id: "clear-data",
+    label: "Clear data",
+    dataFileName: "clear-data.json",
+  },
 ] as const;
 
 const GITHUB_RAW_DATA_BASE_URL =

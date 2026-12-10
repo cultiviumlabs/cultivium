@@ -24,4 +24,13 @@ describe("import data templates", () => {
       "https://raw.githubusercontent.com/cultiviumlabs/cultivium/main/data/brazilian-fertilizers.json",
     );
   });
+
+  it("exposes Clear data with canonical raw GitHub URL", () => {
+    const template = IMPORT_DATA_TEMPLATES.find((entry) => entry.id === "clear-data");
+    expect(template).toBeDefined();
+    expect(template?.label).toBe("Clear data");
+    expect(importDataTemplateRawUrl(template!)).toBe(
+      "https://raw.githubusercontent.com/cultiviumlabs/cultivium/main/data/clear-data.json",
+    );
+  });
 });

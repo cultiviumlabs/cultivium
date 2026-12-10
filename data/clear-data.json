@@ -1,0 +1,172 @@
+{
+  "nutrients": [
+    {
+      "id": "0292503f-5a07-4ff8-a71f-1355b96f5639",
+      "name": "Calcium",
+      "symbol": "Ca",
+      "category": "macronutriente",
+      "atomicMass": 40.078,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.395Z",
+      "updatedAt": "2026-12-10T12:56:29.395Z"
+    },
+    {
+      "id": "08c53281-4363-4c82-ae15-9f56fe2f090b",
+      "name": "Zinc",
+      "symbol": "Zn",
+      "category": "micronutriente",
+      "atomicMass": 65.38,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "16908683-d0f0-4f8f-a15c-637d18b4d3ae",
+      "name": "Chlorine",
+      "symbol": "Cl",
+      "category": "micronutriente",
+      "atomicMass": 35.45,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.397Z",
+      "updatedAt": "2026-12-10T12:56:29.397Z"
+    },
+    {
+      "id": "43b4f36f-3422-43eb-a8d2-5253033d724f",
+      "name": "Boron",
+      "symbol": "B",
+      "category": "micronutriente",
+      "atomicMass": 10.81,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "619ba210-2092-40f2-a577-6a73631c127d",
+      "name": "Copper",
+      "symbol": "Cu",
+      "category": "micronutriente",
+      "atomicMass": 63.546,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "6d36bcd9-ec41-4649-90c6-85ba21683bf9",
+      "name": "Phosphorus",
+      "symbol": "P",
+      "category": "macronutriente",
+      "atomicMass": 30.973761998,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.395Z",
+      "updatedAt": "2026-12-10T12:56:29.395Z"
+    },
+    {
+      "id": "715a46a1-085b-40db-badb-49b174f30dd4",
+      "name": "Cobalt",
+      "symbol": "Co",
+      "category": "micronutriente",
+      "atomicMass": 58.933194,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "80281273-4878-454b-bbbb-a0fb489d56e4",
+      "name": "Silicon",
+      "symbol": "Si",
+      "category": "benéfico",
+      "atomicMass": 28.085,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.397Z",
+      "updatedAt": "2026-12-10T12:56:29.397Z"
+    },
+    {
+      "id": "b5e75c23-ba7d-48f7-84ff-f7a9469c58b3",
+      "name": "Molybdenum",
+      "symbol": "Mo",
+      "category": "micronutriente",
+      "atomicMass": 95.95,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.397Z",
+      "updatedAt": "2026-12-10T12:56:29.397Z"
+    },
+    {
+      "id": "bbe4eaf5-4086-4df4-8a06-139dd39fd79d",
+      "name": "Nitrogen",
+      "symbol": "N",
+      "category": "macronutriente",
+      "atomicMass": 14.007,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.395Z",
+      "updatedAt": "2026-12-10T12:56:29.395Z"
+    },
+    {
+      "id": "bd13b65c-3e35-4e59-96bd-94ed1dfe8bcb",
+      "name": "Sodium",
+      "symbol": "Na",
+      "category": "benéfico",
+      "atomicMass": 22.98976928,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.397Z",
+      "updatedAt": "2026-12-10T12:56:29.397Z"
+    },
+    {
+      "id": "d22feff6-b3f6-4d69-a033-7321a142a670",
+      "name": "Magnesium",
+      "symbol": "Mg",
+      "category": "macronutriente",
+      "atomicMass": 24.305,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.395Z",
+      "updatedAt": "2026-12-10T12:56:29.395Z"
+    },
+    {
+      "id": "d7864a25-5b46-4e06-8c60-871d7eaf4f71",
+      "name": "Sulfur",
+      "symbol": "S",
+      "category": "macronutriente",
+      "atomicMass": 32.06,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "d86684e9-a413-42b6-9eb4-04b1ad6e70fd",
+      "name": "Manganese",
+      "symbol": "Mn",
+      "category": "micronutriente",
+      "atomicMass": 54.938044,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "f181e5a2-b61b-44f2-b0dd-f14ab56c8c40",
+      "name": "Iron",
+      "symbol": "Fe",
+      "category": "micronutriente",
+      "atomicMass": 55.845,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.396Z",
+      "updatedAt": "2026-12-10T12:56:29.396Z"
+    },
+    {
+      "id": "f57c4667-006e-4002-87a5-58c5bf25e02c",
+      "name": "Potassium",
+      "symbol": "K",
+      "category": "macronutriente",
+      "atomicMass": 39.0983,
+      "isArchived": false,
+      "createdAt": "2026-12-10T12:56:29.395Z",
+      "updatedAt": "2026-12-10T12:56:29.395Z"
+    }
+  ],
+  "fertilizers": [],
+  "fertilizerCompositions": [],
+  "fertilizerPrices": [],
+  "nutritionPrograms": [],
+  "weeks": [],
+  "recipes": [],
+  "dosages": [],
+  "dosageSnapshots": []
+}
